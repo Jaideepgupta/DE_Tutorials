@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Search, Zap } from "lucide-react";
-import { Chunky, type LevelProps } from "../kit";
+import { Action, Pointer, type LevelProps } from "../kit";
 
 type Helper = "counter" | "detective";
 const ROWS = 4;
@@ -18,12 +18,12 @@ const MiniTable = ({ helper, isLit }: { helper: Helper; isLit: boolean }) => (
   <span className="grid gap-1 w-full max-w-52 mx-auto" style={{ gridTemplateColumns: `repeat(${COLUMNS}, 1fr)` }} aria-hidden="true">
     {Array.from({ length: ROWS * COLUMNS }, (_, i) => {
       const isTouched = helper === "counter" ? Math.floor(i / COLUMNS) === 1 : i % COLUMNS === 3;
-      return <span key={i} className={`h-4 rounded transition-colors duration-500 ${isLit && isTouched ? HELPERS[helper].lit : "bg-white border-2 border-line"}`} />;
+      return <span key={i} className={`h-4 rounded transition-colors duration-500 ${isLit && isTouched ? HELPERS[helper].lit : "bg-panel border-2 border-edge"}`} />;
     })}
   </span>
 );
 
-export const SortLevel = ({ world, say, win }: LevelProps) => {
+export const SortLevel = ({ world, say, win, isPointing }: LevelProps) => {
   const { labels, people } = world;
   const jobs: { text: string; helper: Helper; why: string }[] = [
     { text: `Save one new ${labels.who.toLowerCase()}`, helper: "counter", why: "Yes! Saving one row is quick work for the Counter." },
@@ -54,20 +54,21 @@ export const SortLevel = ({ world, say, win }: LevelProps) => {
 
   return (
     <div className="space-y-4 max-w-3xl mx-auto">
-      <div className="bg-white rounded-3xl border-4 border-ink p-4 text-center">
-        <p className="text-soft font-bold">Job {index + 1} of {jobs.length}</p>
-        <p className="font-display font-bold text-2xl sm:text-3xl mt-1 text-balance">{job.text}</p>
-        <div className="mt-2 h-14">{isSolved && !isLast && <Chunky onClick={next}>Next job</Chunky>}</div>
+      <div className="bg-panel rounded-2xl border border-edge p-4 text-center">
+        <p className="text-muted font-semibold">Job {index + 1} of {jobs.length}</p>
+        <p className="font-semibold text-2xl sm:text-3xl mt-1 text-balance">{job.text}</p>
+        <div className="mt-2 h-14">{isSolved && !isLast && <Action onClick={next}>Next job</Action>}</div>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:gap-6">
         {(Object.keys(HELPERS) as Helper[]).map((id) => {
           const { name, term, about, Icon, look } = HELPERS[id];
           return (
-            <button key={id} type="button" disabled={isSolved} onClick={() => pick(id)} className={`rounded-3xl border-4 border-b-8 p-3 sm:p-4 transition ${look} ${isSolved ? "" : "hover:-translate-y-1"}`}>
+            <button key={id} type="button" disabled={isSolved} onClick={() => pick(id)} className={`relative rounded-2xl border p-3 sm:p-4 transition ${look} ${isSolved ? "" : "hover:-translate-y-1"}`}>
+              <Pointer show={isPointing && !isSolved && job.helper === id} />
               <Icon size={34} strokeWidth={2.5} className="mx-auto" aria-hidden="true" />
-              <span className="block font-display font-extrabold text-2xl leading-tight">{name}</span>
-              <span className="block font-bold text-soft">{term}</span>
-              <span className="block font-semibold mt-1 mb-2.5 text-balance">{about}</span>
+              <span className="block font-bold text-2xl leading-tight">{name}</span>
+              <span className="block font-semibold text-muted">{term}</span>
+              <span className="block font-medium mt-1 mb-2.5 text-balance">{about}</span>
               <MiniTable helper={id} isLit={isSolved && job.helper === id} />
             </button>
           );
