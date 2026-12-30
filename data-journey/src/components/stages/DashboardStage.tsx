@@ -2,9 +2,12 @@
 
 import React, { useState } from "react";
 import { StageHeader } from "../StageHeader";
+import { NoCleanData } from "../NoCleanData";
+import { ReconciliationPanel } from "../ReconciliationPanel";
 import { useOrder } from "../../context/OrderContext";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 import { Search, Database, Factory, Filter, LayoutDashboard } from "lucide-react";
+import { getPublishedRows, reconcile } from "../../lib/pipeline";
 import { DOMAIN_CONFIG } from "../../config/domainConfig";
 
 export const DashboardStage = () => {
@@ -13,24 +16,11 @@ export const DashboardStage = () => {
   
   const [showLineage, setShowLineage] = useState(false);
 
-  // Generate data for the chart
-  const baseOrders = orders.filter(o => o.cleanVersion !== null).map(o => o.cleanVersion!);
-  // Generate date strings for the last few days
-  const today = new Date();
-  const d1 = new Date(today); d1.setDate(d1.getDate() - 3);
-  const d2 = new Date(today); d2.setDate(d2.getDate() - 2);
-  const d3 = new Date(today); d3.setDate(d3.getDate() - 1);
-  
-  const mockOrders = [
-    { id: "M-1", customer: config.mockNames[1], type: config.mockTypes[0], product: config.mockProducts[1], price: 500, date: d1.toLocaleDateString('en-GB') },
-    { id: "M-2", customer: config.mockNames[2], type: config.mockTypes[1], product: config.mockProducts[2], price: 300, date: d2.toLocaleDateString('en-GB') },
-    { id: "M-3", customer: config.mockNames[3], type: config.mockTypes[0], product: config.mockProducts[1], price: 500, date: d3.toLocaleDateString('en-GB') },
-    { id: "M-4", customer: config.mockNames[0], type: config.mockTypes[2], product: config.mockProducts[0], price: 200, date: today.toLocaleDateString('en-GB') },
-  ];
-  const allCleanData = baseOrders.length > 0 ? [...baseOrders, ...mockOrders] : mockOrders;
+  const cleanRows = getPublishedRows(orders);
+  const reconciliation = reconcile(orders, cleanRows);
 
   // Aggregate for Bar chart (Revenue by Product)
-  const productTotals = allCleanData.reduce((acc, row) => {
+  const productTotals = cleanRows.reduce((acc, row) => {
     acc[row.product] = (acc[row.product] || 0) + Number(row.price);
     return acc;
   }, {} as Record<string, number>);
@@ -41,7 +31,7 @@ export const DashboardStage = () => {
   }));
 
   // Aggregate for Pie chart (Revenue by Type)
-  const typeTotals = allCleanData.reduce((acc, row) => {
+  const typeTotals = cleanRows.reduce((acc, row) => {
     acc[row.type] = (acc[row.type] || 0) + Number(row.price);
     return acc;
   }, {} as Record<string, number>);
@@ -52,7 +42,7 @@ export const DashboardStage = () => {
   }));
 
   // Aggregate for Line chart (Revenue by Date)
-  const dateTotals = allCleanData.reduce((acc, row) => {
+  const dateTotals = cleanRows.reduce((acc, row) => {
     // Basic date parsing fallback
     const d = row.date || new Date().toLocaleDateString();
     acc[d] = (acc[d] || 0) + Number(row.price);
@@ -86,7 +76,7 @@ export const DashboardStage = () => {
           : "The CEO loves the chart, but asks: 'Where exactly did this revenue number come from?'"}
       />
 
-      {isEli5Mode && (
+      {isEli5Mode && cleanRows.length > 0 && (
         <div className="mb-6 p-4 bg-purple-50/70 border border-purple-200 rounded-3xl shadow-sm flex items-center gap-4 animate-in fade-in zoom-in duration-500">
           <div className="bg-white p-3 rounded-full shadow-sm">
             <span className="text-4xl" role="img" aria-label="bear">🐻</span>
@@ -94,12 +84,13 @@ export const DashboardStage = () => {
           <div>
             <h4 className="font-bold text-purple-600 text-lg">Beary Good Job!</h4>
             <p className="text-purple-500/80 text-sm">
-              You cleaned <strong className="text-purple-600">{allCleanData.length}</strong> records and found <strong className="text-emerald-500">₹{totalRevenue}</strong> in value! The data is now sparkly clean. ✨
+              You cleaned <strong className="text-purple-600">{cleanRows.length}</strong> records and found <strong className="text-emerald-500">₹{totalRevenue}</strong> in value! The data is now sparkly clean. ✨
             </p>
           </div>
         </div>
       )}
 
+      {cleanRows.length === 0 ? <NoCleanData /> : (
       <div className="grid md:grid-cols-12 gap-8">
         
         {/* Dashboard Canvas */}
@@ -141,9 +132,11 @@ export const DashboardStage = () => {
             }`}>
               {isEli5Mode && <span className="absolute -right-4 -bottom-4 text-6xl opacity-20">📋</span>}
               <div className={`text-sm mb-1 uppercase tracking-wider font-semibold ${isEli5Mode ? 'text-blue-600' : 'text-text-muted'}`}>Total Records</div>
-              <div className={`text-4xl font-bold ${isEli5Mode ? 'text-blue-500' : 'text-blue-400'}`}>{allCleanData.length}</div>
+              <div className={`text-4xl font-bold ${isEli5Mode ? 'text-blue-500' : 'text-blue-400'}`}>{cleanRows.length}</div>
             </div>
           </div>
+
+          <ReconciliationPanel result={reconciliation} isEli5Mode={isEli5Mode} />
 
           {/* Charts Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -278,7 +271,7 @@ export const DashboardStage = () => {
                   <Factory size={16} className="text-slate-500" />
                   Silver Layer
                 </h4>
-                <p className="text-xs text-text-muted mt-1">Cleaned NULL prices, fixed names & dates.</p>
+                <p className="text-xs text-text-muted mt-1">Quarantined NULL prices, fixed names & dates.</p>
               </div>
 
               <div className="relative pl-6 pb-8">
@@ -304,6 +297,7 @@ export const DashboardStage = () => {
         )}
 
       </div>
+      )}
     </div>
   );
 };

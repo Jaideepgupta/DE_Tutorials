@@ -4,16 +4,40 @@ import React, { useState, useEffect } from "react";
 import { useOrder } from "../../context/OrderContext";
 import { StageHeader } from "../StageHeader";
 import { Play, CheckCircle2, Factory, ArrowRight, Undo2 } from "lucide-react";
-import { Order, OrderClean } from "../../types";
+import type { Order } from "../../types";
+import { applySilver, hasValidPrice, isSilverComplete } from "../../lib/pipeline";
 import { DOMAIN_CONFIG } from "../../config/domainConfig";
 
 export const SilverStage = () => {
-  const { orders, updateOrder, setOrders, activeDomain, isEli5Mode } = useOrder();
+  const { orders, setOrders, activeDomain, isEli5Mode } = useOrder();
   const config = DOMAIN_CONFIG[activeDomain];
   
-  const [machinesRun, setMachinesRun] = useState<string[]>([]);
+  const [machinesRun, setMachinesRun] = useState<string[]>(
+    // Restore finished machines so revisiting Silver doesn't unpublish Gold.
+    () => orders[0]?.issuesFixed ?? []
+  );
   const [draggedOver, setDraggedOver] = useState<string | null>(null);
   
+  const isDeduplicated = machinesRun.includes("DEDUPE");
+  const isStandardized = machinesRun.includes("STANDARDIZE");
+  const isValidated = machinesRun.includes("VALIDATE");
+  const isFormatted = machinesRun.includes("FORMAT");
+
+  const isAllDone = isSilverComplete(machinesRun);
+  const quarantinedCount = isValidated
+    ? orders.filter(o => o.rawVersion && !hasValidPrice(o.rawVersion)).length
+    : 0;
+
+  useEffect(() => {
+    setOrders(prev => {
+      const isCurrent = (order: Order) =>
+        order.issuesFixed.join(",") === machinesRun.join(",");
+      return prev.every(isCurrent)
+        ? prev
+        : prev.map(order => (isCurrent(order) ? order : applySilver(order, machinesRun)));
+    });
+  }, [machinesRun, setOrders]);
+
   if (orders.length === 0) {
     return (
       <div className="max-w-4xl mx-auto py-8">
@@ -24,45 +48,6 @@ export const SilverStage = () => {
       </div>
     );
   }
-
-  const isDeduplicated = machinesRun.includes("DEDUPE");
-  const isStandardized = machinesRun.includes("STANDARDIZE");
-  const isValidated = machinesRun.includes("VALIDATE");
-  const isFormatted = machinesRun.includes("FORMAT");
-
-  const isAllDone = isDeduplicated && isStandardized && isValidated && isFormatted;
-
-  useEffect(() => {
-    setOrders(prev => {
-      let hasChanges = false;
-      const newOrders = prev.map(order => {
-        const raw = order.rawVersion;
-        if (!raw) return order;
-        
-        const displayData = {
-          id: raw.id,
-          customer: isStandardized ? order.customer : raw.customer,
-          type: raw.type,
-          product: raw.product,
-          price: isValidated && raw.price === null ? 500 : raw.price, 
-          date: isFormatted ? new Date(order.date).toLocaleDateString('en-GB') : raw.date,
-        };
-        
-        if (isAllDone && order.cleanVersion === null) {
-          hasChanges = true;
-          return { ...order, cleanVersion: { ...displayData, price: Number(displayData.price) }, issuesFixed: machinesRun };
-        } else if (!isAllDone && order.cleanVersion !== null) {
-          hasChanges = true;
-          return { ...order, cleanVersion: null, issuesFixed: machinesRun };
-        } else if (order.issuesFixed.join(',') !== machinesRun.join(',')) {
-          hasChanges = true;
-          return { ...order, issuesFixed: machinesRun };
-        }
-        return order;
-      });
-      return hasChanges ? newOrders : prev;
-    });
-  }, [isAllDone, machinesRun, setOrders, isStandardized, isValidated, isFormatted]);
 
   const toggleMachine = (id: string) => {
     if (machinesRun.includes(id)) {
@@ -107,7 +92,7 @@ export const SilverStage = () => {
     {
       id: "VALIDATE",
       name: "Validator",
-      desc: "Fills or flags NULL values",
+      desc: "Quarantines rows with a NULL price",
       isDone: isValidated,
     },
     {
@@ -123,7 +108,7 @@ export const SilverStage = () => {
       <StageHeader 
         title={isEli5Mode ? "Stage 6: The Cleaning Factory" : "Stage 6: Silver Layer (The Cleaning Factory)"} 
         problem={isEli5Mode 
-          ? "Our data has mistakes. We need to run it through specific machines to fix typos, fill in blanks, and throw out duplicates."
+          ? "Our data has mistakes. We need to run it through specific machines to fix typos, set aside rows with missing prices, and throw out duplicates."
           : "Data arrives messy. We need specific, repeatable steps to clean it without magic."}
       />
 
@@ -210,7 +195,7 @@ export const SilverStage = () => {
               </thead>
               <tbody className="divide-y divide-panel-border">
                 
-                {orders.map((order, idx) => {
+                {orders.map((order) => {
                   const raw = order.rawVersion;
                   if (!raw) return null;
 
@@ -219,9 +204,11 @@ export const SilverStage = () => {
                     customer: isStandardized ? order.customer : raw.customer,
                     type: raw.type,
                     product: raw.product,
-                    price: isValidated && raw.price === null ? 500 : raw.price, 
+                    price: raw.price,
                     date: isFormatted ? new Date(order.date).toLocaleDateString('en-GB') : raw.date,
                   };
+
+                  const isQuarantined = isValidated && !hasValidPrice(raw);
 
                   return (
                     <React.Fragment key={order.id}>
@@ -232,7 +219,7 @@ export const SilverStage = () => {
                           e.dataTransfer.setData('text/plain', 'dirty_row');
                         }}
                         className={`transition-colors duration-200 ${
-                          !isAllDone ? "cursor-grab active:cursor-grabbing hover:bg-panel-bg" : "bg-emerald-50 dark:bg-emerald-900/10"
+                          isQuarantined ? "bg-amber-50 dark:bg-amber-900/10" : !isAllDone ? "cursor-grab active:cursor-grabbing hover:bg-panel-bg" : "bg-emerald-50 dark:bg-emerald-900/10"
                         }`}
                       >
                         <td className="px-4 py-3 font-mono text-text-muted">
@@ -253,9 +240,9 @@ export const SilverStage = () => {
                         
                         <td className={`px-4 py-3 transition-colors duration-500 ${
                           !isValidated && raw.price === null ? 'text-red-500 font-medium italic' : 
-                          isValidated && raw.price === null ? 'text-emerald-500 font-medium' : ''
+                          isQuarantined ? 'text-amber-500 font-medium' : ''
                         }`}>
-                          {displayData.price === null ? 'NULL' : `₹${displayData.price}`}
+                          {isQuarantined ? 'NULL (quarantined)' : displayData.price === null ? 'NULL' : `₹${displayData.price}`}
                         </td>
                         
                         <td className={`px-4 py-3 transition-colors duration-500 ${
@@ -303,7 +290,10 @@ export const SilverStage = () => {
                 </div>
                 <div>
                   <h4 className="font-semibold text-emerald-600 dark:text-emerald-400">Data Cleaned Successfully</h4>
-                  <p className="text-xs text-emerald-500/80">The cleanVersion is now saved in the Golden Thread.</p>
+                  <p className="text-xs text-emerald-500/80">
+                    {orders.length - quarantinedCount} of {orders.length} rows published to Gold.
+                    {quarantinedCount > 0 && ` ${quarantinedCount} quarantined: a missing price is never guessed.`}
+                  </p>
                 </div>
               </div>
               <ArrowRight className="text-emerald-500/50" />

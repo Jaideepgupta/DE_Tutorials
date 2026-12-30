@@ -42,5 +42,7 @@ export interface Order {
   stage: Stage;
   rawVersion: OrderRaw | null;
   cleanVersion: OrderClean | null;
+  /** Why Silver refused to publish this order, or null if it wasn't quarantined. */
+  quarantineReason: string | null;
   issuesFixed: string[];
 }
