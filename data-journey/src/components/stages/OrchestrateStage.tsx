@@ -8,6 +8,7 @@ import { planRun, TASKS, type Frame, type Scenario, type TaskStatus } from "../.
 import { createRandomDrafts } from "../../lib/drafts";
 import { runPipeline, runQualityTests, sumBy } from "../../lib/pipeline";
 import { plural, rupees } from "../../lib/format";
+import { ToolMap } from "../ToolMap";
 import { ReconciliationPanel } from "../ReconciliationPanel";
 import { Button, Choice, Code, DataTable, NotReady, Panel } from "../ui";
 
@@ -129,6 +130,7 @@ export const OrchestrateStage = () => {
         </Panel>
       </div>
       {gold && <ReconciliationPanel />}
+      <ToolMap />
       <Code title="The same pipeline in Airflow (Python)">{`from datetime import datetime, timedelta
 from airflow.sdk import dag, task
 

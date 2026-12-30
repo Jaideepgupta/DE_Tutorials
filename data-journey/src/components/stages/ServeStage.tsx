@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import { useJourney } from "../../context/JourneyContext";
 import { getBronzeRows, revenueBy, sumBy, type Breakdown } from "../../lib/pipeline";
 import { plural, rupees } from "../../lib/format";
+import { ConsumersPanel } from "../ConsumersPanel";
 import { ReconciliationPanel } from "../ReconciliationPanel";
 import { Button, Choice, NotReady, Panel } from "../ui";
 
@@ -88,6 +89,7 @@ export const ServeStage = () => {
         </Panel>
       </div>
       <ReconciliationPanel />
+      <ConsumersPanel />
     </>
   );
 };

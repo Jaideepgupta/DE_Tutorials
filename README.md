@@ -32,14 +32,14 @@ Capture → Ingest → Store → Clean → Model → Serve → Change → Orches
 | **Store** | Open the raw files, and find out why you can't edit them | Data lake, Bronze, row vs column files |
 | **Clean** | Run four rules; rows with no price are quarantined | Silver, deduplication, data quality |
 | **Model** | Build a star schema and race it against the app's database | Grain, facts, dimensions, OLAP |
-| **Serve** | Read the dashboard and trace its number to the source | Lineage, reconciliation |
+| **Serve** | Trace a number to the source, then serve the same data to ML, marketing and an AI agent | Lineage, reconciliation, masking, reverse ETL |
 | **Change** | Return the order and move the customer to a new city | CDC, MERGE, SCD Type 2 |
 | **Orchestrate** | Run it all as a DAG, then break it | Retries, idempotency, failing safely |
 
 ## Features
 
 - **Follow one order:** a side panel shows your order at every layer and highlights what each stage changed
-- **51 concepts, taught where they are needed:** each has a plain explanation, a working definition with its trade-off, and an interview question. All are searchable
+- **63 concepts, taught where they are needed:** each has a plain explanation, a working definition with its trade-off, and an interview question. All are searchable
 - **The numbers always tie out:** every order is published, quarantined or waiting, and the difference must be zero
 - **Real pipeline logic:** the rules are pure, tested functions in `src/lib`, not animations
 - **4 industries:** E-Commerce, Hospital, Real Estate and Manufacturing
@@ -60,6 +60,10 @@ npm test        # pipeline and orchestration rules
 
 - [`DE_Tutortials_prd.md`](DE_Tutortials_prd.md): the original product requirements, covering the target user, teaching method, stage-by-stage spec and what is deliberately out of scope
 - [`tasks.md`](tasks.md): phased implementation plan, tracked as checklists
+
+## Further learning
+
+The stages follow the lifecycle described in *Fundamentals of Data Engineering* by Joe Reis and Matt Housley. For a video overview of the same ideas, see [Darshil Parmar's 25-minute introduction](https://www.youtube.com/watch?v=5ubG_ui8cfM).
 
 ## Roadmap
 

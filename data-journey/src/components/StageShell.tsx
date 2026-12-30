@@ -19,7 +19,7 @@ export const StageShell = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className="space-y-6 py-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <header>
-        <p className="text-xs uppercase tracking-wider font-semibold text-text-muted">Stage {index + 1} of {STAGES.length}</p>
+        <p className="text-xs uppercase tracking-wider font-semibold text-text-muted">Stage {index + 1} of {STAGES.length} <span aria-hidden="true">/</span> {info.phase}</p>
         <h1 className="text-2xl sm:text-3xl font-bold text-text-main mt-1">{isEli5Mode ? info.eli5Title : info.title}</h1>
         <p className="flex items-start gap-2 mt-2 text-text-muted max-w-3xl">
           <HelpCircle className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />

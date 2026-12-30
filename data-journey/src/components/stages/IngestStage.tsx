@@ -6,6 +6,7 @@ import { useJourney } from "../../context/JourneyContext";
 import { useStepper } from "../../hooks/useStepper";
 import { getBronzeRows, ingest } from "../../lib/pipeline";
 import { plural } from "../../lib/format";
+import { FreshnessPicker } from "../FreshnessPicker";
 import { Button, Choice, Code, NotReady, Panel } from "../ui";
 
 const STEP_MS = 700;
@@ -86,6 +87,7 @@ export const IngestStage = () => {
           )}
         </Panel>
       </div>
+      <FreshnessPicker />
       <Code title="How this looks in Python">{`last_seq = read_watermark("orders")            # ${watermark}
 
 rows = source.execute(
