@@ -1,22 +1,10 @@
 "use client";
 
 import React from "react";
-import { useOrder } from "../context/OrderContext";
-import { Stage } from "../types";
+import { useJourney } from "../context/JourneyContext";
+import { STAGES } from "../config/stages";
 import { CheckCircle2, Circle, Zap } from "lucide-react";
 import { motion } from "framer-motion";
-
-/** isConcept: explains why the pipeline exists; the order doesn't pass through it. */
-const STAGES: { id: Stage; label: string; color: string; isConcept?: boolean }[] = [
-  { id: "CREATE", label: "Create", color: "purple" },
-  { id: "OLTP", label: "OLTP", color: "pink" },
-  { id: "OLAP", label: "Why OLAP", color: "orange", isConcept: true },
-  { id: "LAKE", label: "Lake", color: "teal" },
-  { id: "BRONZE", label: "Bronze", color: "blue" },
-  { id: "SILVER", label: "Silver", color: "fuchsia" },
-  { id: "GOLD", label: "Gold", color: "yellow" },
-  { id: "DASHBOARD", label: "Dashboard", color: "emerald" },
-];
 
 const ELI5_COLORS: Record<string, { bg: string, text: string, border: string, line: string, glow: string }> = {
   purple: { bg: 'bg-purple-100', text: 'text-purple-500', border: 'border-purple-300', line: 'bg-purple-400', glow: 'bg-purple-400/40' },
@@ -30,11 +18,11 @@ const ELI5_COLORS: Record<string, { bg: string, text: string, border: string, li
 };
 
 export const PipelineMap = () => {
-  const { currentStage, setCurrentStage, orders, isEli5Mode } = useOrder();
+  const { stage: currentStage, setStage, journey: { orders }, isEli5Mode } = useJourney();
   const currentIndex = STAGES.findIndex((s) => s.id === currentStage);
 
   return (
-    <div id="pipeline-map" className="w-full bg-sub-bg border-b border-panel-border px-2 py-4 sm:px-4 relative overflow-hidden transition-colors duration-700">
+    <nav id="pipeline-map" aria-label="Pipeline stages" className="w-full bg-sub-bg border-b border-panel-border px-2 py-4 sm:px-4 relative overflow-hidden transition-colors duration-700">
       
       {/* Background pulse: the key restarts it each time data is inserted */}
       {orders.length > 0 && (
@@ -55,10 +43,14 @@ export const PipelineMap = () => {
           return (
             <div
               key={stage.id}
-              className="flex items-center flex-1 last:flex-none cursor-pointer"
-              onClick={() => setCurrentStage(stage.id)}
+              className="flex items-center flex-1 last:flex-none"
             >
-              <div className="flex flex-col items-center relative group">
+              <button
+                type="button"
+                aria-current={isActive ? "step" : undefined}
+                onClick={() => setStage(stage.id)}
+                className="flex flex-col items-center relative group cursor-pointer"
+              >
                 
                 {/* Active Glow Ring */}
                 {isActive && (
@@ -72,7 +64,7 @@ export const PipelineMap = () => {
                 )}
 
                 <div 
-                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 relative z-20 ${isActive ? 'scale-125 shadow-xl' : 'scale-100'} ${stage.isConcept ? 'outline-1 outline-dashed outline-offset-4 outline-text-muted' : ''} ${
+                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 relative z-20 ${isActive ? 'scale-125 shadow-xl' : 'scale-100'} ${
                     isEli5Mode
                       ? `${ELI5_COLORS[stage.color].bg} ${ELI5_COLORS[stage.color].text} border ${ELI5_COLORS[stage.color].border} ${isActive ? 'border-2 ring-4 ring-white/50' : ''}` 
                       : isActive 
@@ -94,7 +86,7 @@ export const PipelineMap = () => {
                 >
                   {stage.label}
                 </span>
-              </div>
+              </button>
 
               {idx < STAGES.length - 1 && (
                 <div className={`h-1 flex-1 mx-0.5 sm:mx-2 relative overflow-hidden rounded-full ${
@@ -112,7 +104,7 @@ export const PipelineMap = () => {
                   />
                   
                   {/* Data Packet moving across active line */}
-                  {isActive && stage.id === "CREATE" && orders.length > 0 && (
+                  {isActive && stage.id === "CAPTURE" && orders.length > 0 && (
                     <motion.div 
                       key={orders.length}
                       className={`absolute top-0 h-full w-12 bg-gradient-to-r from-transparent ${
@@ -129,6 +121,6 @@ export const PipelineMap = () => {
           );
         })}
       </div>
-    </div>
+    </nav>
   );
 };

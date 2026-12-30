@@ -17,24 +17,34 @@
 
 ## The idea
 
-Beginners get lost when every stage of a data pipeline is explained with different example data. **Data Journey follows one order the whole way.** You create *"Rahul buys a Toy Car for ₹500"*, and that same record:
+Most explainers tour the *places* data is stored: OLTP, lake, Bronze, Silver, Gold. **Data Journey follows what happens to the data, and why.** You create one order, and that same order is copied, stored, cleaned, modelled and reported on. Then it changes, and the pipeline has to cope.
 
 ```
-Create → OLTP → Data Lake → Bronze → Silver → Gold → Dashboard
+Capture → Ingest → Store → Clean → Model → Serve → Change → Orchestrate
+   ↑                                                             │
+   └──────────────── new events keep arriving ───────────────────┘
 ```
 
-Between OLTP and the Data Lake there is one stop that explains *why* the rest exists: an OLTP vs OLAP query race. The order doesn't pass through it, and **Gold** is the OLAP layer it promises.
-
-The record shows up dirty in **Bronze**, gets cleaned in **Silver**, counted in **Gold**, and appears on the **Dashboard**, so the learner can narrate what happened to *their* order at every step.
+| Stage | What you do | What it teaches |
+|---|---|---|
+| **Capture** | Save an order and see it split across linked tables | OLTP, normalisation, keys |
+| **Ingest** | Copy it out while the network drops halfway | Incremental loads, watermarks, why retries create duplicates |
+| **Store** | Open the raw files, and find out why you can't edit them | Data lake, Bronze, row vs column files |
+| **Clean** | Run four rules; rows with no price are quarantined | Silver, deduplication, data quality |
+| **Model** | Build a star schema and race it against the app's database | Grain, facts, dimensions, OLAP |
+| **Serve** | Read the dashboard and trace its number to the source | Lineage, reconciliation |
+| **Change** | Return the order and move the customer to a new city | CDC, MERGE, SCD Type 2 |
+| **Orchestrate** | Run it all as a DAG, then break it | Retries, idempotency, failing safely |
 
 ## Features
 
-- **8 interactive stages**, each following the same teaching loop: *feel the problem → do something → see the result → name the concept*
-- **One "golden thread" record** tracked across all stages, using React Context
-- **4 industry domains:** E-Commerce, Hospital, Real Estate and Manufacturing, each with its own entities, tables and examples
-- **Engineer Mode / ELI5 Mode** toggle: explanations for technical users or complete beginners
-- **Guided tour** (driver.js), an animated pipeline map (React Flow, Framer Motion) and live charts on the dashboard stage (Recharts)
-- **Source-to-Gold reconciliation:** the dashboard proves its total. Every source row is either published or quarantined (a missing price is never guessed), and the difference must be zero
+- **Follow one order:** a side panel shows your order at every layer and highlights what each stage changed
+- **51 concepts, taught where they are needed:** each has a plain explanation, a working definition with its trade-off, and an interview question. All are searchable
+- **The numbers always tie out:** every order is published, quarantined or waiting, and the difference must be zero
+- **Real pipeline logic:** the rules are pure, tested functions in `src/lib`, not animations
+- **4 industries:** E-Commerce, Hospital, Real Estate and Manufacturing
+- **ELI5 mode:** plain-language explanations for complete beginners
+- **Code for each step:** SQL, dbt, Python and Airflow examples
 - **Static, no backend:** deployed on Vercel
 
 ## Run locally
@@ -43,12 +53,12 @@ The record shows up dirty in **Bronze**, gets cleaned in **Silver**, counted in 
 cd data-journey
 npm install
 npm run dev     # http://localhost:3000
-npm test        # cleaning and reconciliation rules
+npm test        # pipeline and orchestration rules
 ```
 
 ## How it was built
 
-- [`DE_Tutortials_prd.md`](DE_Tutortials_prd.md): product requirements, covering the target user, teaching method, stage-by-stage spec and what is deliberately out of scope
+- [`DE_Tutortials_prd.md`](DE_Tutortials_prd.md): the original product requirements, covering the target user, teaching method, stage-by-stage spec and what is deliberately out of scope
 - [`tasks.md`](tasks.md): phased implementation plan, tracked as checklists
 
 ## Roadmap
