@@ -37,7 +37,7 @@ export const SilverLevel = ({ world, say, win, isPointing }: LevelProps) => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-3">
+    <div className="space-y-3">
       <Medals reached={isClean ? "Silver" : "Bronze"} />
       <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-label="Cleaning rules">
         {PROBLEMS.map((problem) => (

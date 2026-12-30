@@ -1,6 +1,6 @@
 # 🧭 Data Journey
 
-**A little game that shows how messy data becomes a dashboard. Eight small stages, one tap at a time, no code.**
+**A little game that shows how messy data becomes a dashboard. Nine small stages, one tap at a time, no code.**
 
 [![Live demo](https://img.shields.io/badge/Live%20demo-de--tutorials.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://de-tutorials.vercel.app)
 
@@ -17,20 +17,21 @@
 
 ## How to play
 
-Pick a place: a hospital, a real estate company, a factory or a bank. Then help its data through eight stages.
+Pick a place: a hospital, a real estate company, a factory or a bank. Then help its data through nine stages.
 
 | Stage | What you do | The real idea |
 |---|---|---|
 | **Ingest** | Load boxes from two buildings onto a truck | Ingestion from a CRM and an ERP |
-| **OLTP / OLAP** | Give each job to the Counter or the Detective | Two kinds of database |
+| **OLTP / OLAP** | Pick a helper, watch a race, then turn the shelves round | Linked tables, and turning rows into columns |
+| **Data Lake** | Find a home for four very different files | Lake compared with warehouse |
 | **Bronze** | Unload a truck that breaks down halfway | Raw data, kept as it came |
 | **Silver** | Find four mistakes, then check nothing was lost | Cleaning, quarantine and reconciliation |
 | **Gold** | Snap five pieces into a star, then ask it questions | Fact and dimensions |
 | **CDC / SCD** | Spot what changed, then remember where someone used to live | Change data capture and SCD Type 2 |
 | **Idempotency** | Deliver the same boxes twice | Insert compared with merge |
-| **Dashboard** | Turn the pieces into charts | A BI tool |
+| **BI Layer** | Build charts in two tools, then trace a number back | BI tools and data lineage |
 
-A panel on the right gives hints, shows where to tap, and follows one bill from start to finish (the golden thread). The switch at the top changes between the dark Engineer Mode, with the real terms on the map, and the pastel ELI5 Mode, with simple names.
+The **Concepts** button explains every term in one line. A panel on the right gives hints, shows where to tap, and follows one bill from start to finish (the golden thread). The switch at the top changes between the dark Engineer Mode, with the real terms on the map, and the pastel ELI5 Mode, with simple names.
 
 The Tableau and Power BI screens are pretend, but the data can be downloaded as a CSV file and opened in the real tools.
 

@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Data Journey: a little game about data",
-  description: "Collect data, clean it, build a star and make a dashboard. Eight tiny levels, no code.",
+  description: "Collect data, clean it, build a star and make a dashboard. Nine small stages, no code.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

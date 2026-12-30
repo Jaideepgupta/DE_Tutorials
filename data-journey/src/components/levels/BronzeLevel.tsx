@@ -26,7 +26,7 @@ export const BronzeLevel = ({ world, say, win, isPointing }: LevelProps) => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4">
+    <div className="space-y-4">
       <Medals reached="Bronze" />
       <div className="min-h-24 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center">
         {trips < 2 ? (

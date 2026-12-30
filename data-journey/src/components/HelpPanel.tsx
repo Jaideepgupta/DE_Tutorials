@@ -3,13 +3,15 @@ import { Lightbulb, Pointer as Hand } from "lucide-react";
 import { getBronze, money } from "../game/rules";
 import { LEVELS, type LevelInfo } from "../game/levels";
 import type { World } from "../game/worlds";
-import { Block, Action } from "./kit";
+import { WordList } from "./Concepts";
+import { Action, Block } from "./kit";
 
 const TRACKED_ID = 3;
 
 const NOTES: Record<LevelInfo["id"], (world: World) => string> = {
   load: () => "Somebody typed the name in a hurry.",
   sort: () => "The Counter saved it as one row.",
+  lake: () => "Floating in the lake with everything else.",
   bronze: () => "Kept just as it was typed.",
   silver: () => "Its name needs a wash.",
   gold: (world) => `Split into a number and four points, like ${world.labels.who.toLowerCase()} and ${world.labels.what.toLowerCase()}.`,
@@ -36,6 +38,10 @@ export const HelpPanel = ({ world, level, isWon, onShowMe }: HelpPanelProps) => 
   return (
     <div className="space-y-5">
       <section>
+        <h2 className="font-semibold text-xl">In one line</h2>
+        <WordList words={level.words} className="mt-2 space-y-2" />
+      </section>
+      <section className="border-t border-edge pt-4">
         <h2 className="flex items-center gap-2 font-semibold text-xl"><Lightbulb size={22} strokeWidth={2.75} className="fill-gold" aria-hidden="true" />Hints</h2>
         <ul className="mt-2 space-y-2.5 font-medium leading-snug">
           {level.hints.map((hint) => <li key={hint} className="pl-3 border-l-2 border-gold">{hint}</li>)}

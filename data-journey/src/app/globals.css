@@ -54,6 +54,11 @@
   --color-play: #2563eb;
 }
 
+/* Type and spacing grow a little on wide screens. */
+html {
+  font-size: clamp(16px, 0.25vw + 12.6px, 19px);
+}
+
 body {
   background: var(--page);
   color: var(--main);

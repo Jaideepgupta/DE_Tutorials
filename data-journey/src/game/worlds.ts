@@ -36,7 +36,7 @@ export const WORLDS: World[] = [
       { name: "Appointments", columns: ["visit_id", "patient_id", "found_us_by"] },
     ],
     erp: [
-      { name: "Bills", columns: ["bill_id", "patient_id", "date", "amount"] },
+      { name: "Bills", columns: ["bill_id", "patient_id", "treatment_id", "date", "amount"] },
       { name: "Treatments", columns: ["treatment_id", "name", "branch"] },
     ],
     people: [{ name: "Asha", city: "Delhi" }, { name: "Ravi", city: "Jaipur" }, { name: "Meena", city: "Kanpur" }, { name: "Kabir", city: "Delhi" }],
@@ -55,7 +55,7 @@ export const WORLDS: World[] = [
       { name: "Site visits", columns: ["visit_id", "buyer_id", "found_us_by"] },
     ],
     erp: [
-      { name: "Bookings", columns: ["booking_id", "buyer_id", "date", "amount"] },
+      { name: "Bookings", columns: ["booking_id", "buyer_id", "home_id", "date", "amount"] },
       { name: "Homes", columns: ["home_id", "type", "project"] },
     ],
     people: [{ name: "Neha", city: "Noida" }, { name: "Arjun", city: "Delhi" }, { name: "Farah", city: "Agra" }, { name: "Dev", city: "Noida" }],
@@ -74,7 +74,7 @@ export const WORLDS: World[] = [
       { name: "Enquiries", columns: ["enquiry_id", "dealer_id", "found_us_by"] },
     ],
     erp: [
-      { name: "Invoices", columns: ["invoice_id", "dealer_id", "date", "amount"] },
+      { name: "Invoices", columns: ["invoice_id", "dealer_id", "product_id", "date", "amount"] },
       { name: "Products", columns: ["product_id", "name", "plant"] },
     ],
     people: [{ name: "Sunil", city: "Surat" }, { name: "Anita", city: "Indore" }, { name: "Imran", city: "Bhopal" }, { name: "Gita", city: "Surat" }],
@@ -93,7 +93,7 @@ export const WORLDS: World[] = [
       { name: "Meetings", columns: ["meeting_id", "client_id", "found_us_by"] },
     ],
     erp: [
-      { name: "Deposits", columns: ["deposit_id", "client_id", "date", "amount"] },
+      { name: "Deposits", columns: ["deposit_id", "client_id", "fund_id", "date", "amount"] },
       { name: "Funds", columns: ["fund_id", "name", "branch"] },
     ],
     people: [{ name: "Leela", city: "Kochi" }, { name: "Vikram", city: "Mysuru" }, { name: "Zoya", city: "Goa" }, { name: "Harsh", city: "Kochi" }],

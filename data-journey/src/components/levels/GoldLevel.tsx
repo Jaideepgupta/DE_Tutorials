@@ -73,7 +73,7 @@ export const GoldLevel = ({ world, say, win, isPointing }: LevelProps) => {
         )}
         {asking && <p className="bg-panel border border-edge rounded-2xl px-4 py-2 font-semibold text-xl">{asking.text}</p>}
       </div>
-      <div className="flex flex-col md:flex-row items-center justify-center gap-6">
+      <div className="flex flex-col md:flex-row items-center justify-center gap-6 lg:gap-16">
         <div className="relative w-full max-w-[min(24rem,37dvh)] min-w-[17rem] aspect-square mt-4">
           <svg viewBox="0 0 100 100" className="absolute inset-0 overflow-visible" aria-hidden="true">
             <motion.path d="M50 -6 66 34 106 50 66 66 50 106 34 66 -6 50 34 34z" stroke="#64748b" strokeWidth="1.2" strokeLinejoin="round" animate={{ fill: isBuilt ? "#fbbf24" : "#64748b33", scale: isBuilt ? [1, 1.08, 1] : 1 }} transition={{ duration: 0.6 }} />
@@ -98,7 +98,7 @@ export const GoldLevel = ({ world, say, win, isPointing }: LevelProps) => {
           })}
         </div>
         {lit && (
-          <motion.div key={lit} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="bg-panel rounded-2xl border border-play p-4 w-full max-w-64">
+          <motion.div key={lit} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="bg-panel rounded-2xl border border-play p-4 w-full max-w-64 lg:max-w-md">
             <h2 className="font-semibold text-lg leading-tight mb-2">{labels.amount} by {labels[lit].toLowerCase()}</h2>
             <ul className="space-y-2">
               {totalsBy(getSilver(world), lit).map((row, _, all) => {
@@ -111,6 +111,7 @@ export const GoldLevel = ({ world, say, win, isPointing }: LevelProps) => {
                 );
               })}
             </ul>
+            <p className="mt-3 text-sm text-muted">{getSilver(world).length} rows rolled up into {totalsBy(getSilver(world), lit).length}</p>
           </motion.div>
         )}
       </div>
