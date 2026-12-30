@@ -1,36 +1,69 @@
 @import "tailwindcss";
 
-/* Colour carries meaning: coral is always the CRM, teal is always the ERP. */
-@theme {
-  --font-display: "Baloo 2 Variable", "Baloo 2", system-ui, sans-serif;
-  --font-body: "Nunito Variable", "Nunito", system-ui, sans-serif;
+/* Two looks, one set of names. Colour carries meaning: pink is always the CRM, teal is always the ERP. */
+:root {
+  --page: #020617;
+  --panel: #1e293b;
+  --sub: #0f172a;
+  --edge: #334155;
+  --main: #f8fafc;
+  --muted: #a3b1c6;
+  --link: #60a5fa;
+  --good: #34d399;
+  --bad: #f87171;
+  --crm-pale: #37203a;
+  --erp-pale: #12343d;
+  --glow: rgb(37 99 235 / 0.8);
+  --font-look: "Inter Variable", system-ui, sans-serif;
+}
 
-  --color-ink: #1c2452;
-  --color-soft: #56608f;
-  --color-sky: #d9edff;
-  --color-grass: #8ed081;
-  --color-line: #bcd6f0;
-  --color-crm: #d9412c;
-  --color-crm-pale: #ffe3de;
-  --color-erp: #08796f;
-  --color-erp-pale: #d2f3ee;
+/* ELI5 mode: pastel cream, pink and purple. */
+:root:has(.eli5-theme) {
+  --page: #fffbf4;
+  --panel: #ffffff;
+  --sub: #fff2f2;
+  --edge: #f5c2c7;
+  --main: #4b4166;
+  --muted: #766b8e;
+  --link: #7c3aed;
+  --good: #047857;
+  --bad: #c81e3a;
+  --crm-pale: #fdf2f8;
+  --erp-pale: #f0fdfa;
+  --glow: rgb(168 85 247 / 0.45);
+  --font-look: "Fredoka Variable", system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-sub: var(--sub);
+  --color-edge: var(--edge);
+  --color-main: var(--main);
+  --color-muted: var(--muted);
+  --color-link: var(--link);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-crm: #db2777;
+  --color-crm-pale: var(--crm-pale);
+  --color-erp: #0f766e;
+  --color-erp-pale: var(--erp-pale);
   --color-bronze: #c4783c;
   --color-silver: #a3b4cb;
-  --color-gold: #ffc42e;
-  --color-play: #2f50e6;
-  --color-play-deep: #1d36ad;
+  --color-gold: #fbbf24;
+  --color-play: #2563eb;
 }
 
 body {
-  background: var(--color-sky);
-  color: var(--color-ink);
-  font-family: var(--font-body);
+  background: var(--page);
+  color: var(--main);
+  font-family: var(--font-look);
+  transition: background-color 0.5s ease, color 0.5s ease;
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
   text-wrap: balance;
 }
 
@@ -43,7 +76,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 4px solid var(--color-ink);
+  outline: 3px solid var(--link);
   outline-offset: 3px;
 }
 

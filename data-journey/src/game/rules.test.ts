@@ -1,13 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { getBronze, getChanges, getCityTotals, getSilver, getToday, money, sum, toCsv, totalsBy, type Dimension } from "./rules";
+import { deliver, FIRST_TRIP, getBronze, getChanges, getCityTotals, getSilver, getToday, money, sum, toCsv, totalsBy, type Dimension } from "./rules";
 import { WORLDS } from "./worlds";
 
 describe.each(WORLDS)("$name", (world) => {
-  it("turns Bronze into Silver once its three problems are fixed", () => {
+  it("turns Bronze into Silver once its four problems are fixed", () => {
     const bronze = getBronze(world);
-    expect(bronze.filter((row) => row.problem).map((row) => row.problem)).toEqual(["copy", "spelling", "missing"]);
+    expect(bronze.filter((row) => row.problem).map((row) => row.problem)).toEqual(["copy", "spelling", "date", "missing"]);
     const kept = bronze.filter((row) => row.problem !== "copy" && row.problem !== "missing");
     expect(kept.map((row) => row.amount)).toEqual(getSilver(world).map((bill) => bill.amount));
+  });
+
+  it("gets its copy from the truck starting again", () => {
+    const bronze = getBronze(world);
+    expect(bronze[FIRST_TRIP].problem).toBe("copy");
+    expect(bronze[FIRST_TRIP].id).toBe(bronze[FIRST_TRIP - 1].id);
+  });
+
+  it("is safe to deliver twice only when boxes are matched", () => {
+    const today = getToday(world);
+    expect(sum(deliver(today, 2, "add"))).toBe(2 * sum(today));
+    expect(deliver(today, 3, "match")).toEqual(today);
   });
 
   it("has exactly one new, one changed and one removed bill", () => {

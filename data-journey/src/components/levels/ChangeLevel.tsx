@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { getChanges, getCityTotals, money, type Change, type ChangeKind, type History } from "../../game/rules";
-import { Block, Chunky, type LevelProps } from "../kit";
+import { Block, Action, Pointer, type LevelProps } from "../kit";
 
 const FOUND: Record<Exclude<ChangeKind, "same">, string> = {
   new: "A new one!",
@@ -11,11 +11,14 @@ const FOUND: Record<Exclude<ChangeKind, "same">, string> = {
 };
 const TAGS: Record<Exclude<ChangeKind, "same">, string> = { new: "New", changed: "Changed", removed: "Gone" };
 
-const SpotTheChange = ({ world, say, onDone }: LevelProps & { onDone: () => void }) => {
+const DIARY: Record<Exclude<ChangeKind, "same">, string> = { new: "Insert", changed: "Update", removed: "Delete" };
+
+const SpotTheChange = ({ world, say, onDone, isPointing }: LevelProps & { onDone: () => void }) => {
   const changes = getChanges(world);
   const total = changes.filter((change) => change.kind !== "same").length;
   const [found, setFound] = useState<number[]>([]);
   const isDone = found.length === total;
+  const target = changes.find((change) => change.kind !== "same" && !found.includes(change.id));
 
   const check = ({ id, kind }: Change) => {
     if (found.includes(id)) return;
@@ -25,21 +28,22 @@ const SpotTheChange = ({ world, say, onDone }: LevelProps & { onDone: () => void
     }
     const next = [...found, id];
     setFound(next);
-    say(next.length === total ? `The truck carries ${total} boxes, not ${changes.length}. Much lighter!` : `${FOUND[kind]} ${total - next.length} more to find.`, "good");
+    say(next.length === total ? `CDC reads the diary, so the truck carries ${total} boxes, not ${changes.length}.` : `${FOUND[kind]} ${total - next.length} more to find.`, "good");
   };
 
   return (
     <div className="max-w-2xl mx-auto space-y-3">
-      <p className="text-center text-lg font-semibold">The truck went yesterday. Today, only <strong>three</strong> things are different. Tap them.</p>
-      <div className="bg-white rounded-3xl border-4 border-ink p-3 sm:p-4">
-        <div className="grid grid-cols-[1.4fr_1fr_1fr] font-bold text-soft px-3 pb-2"><span>{world.labels.what}</span><span>Yesterday</span><span>Today</span></div>
+      <p className="text-center text-lg font-medium">The truck went yesterday. Today, only <strong>three</strong> things are different. Tap them.</p>
+      <div className="bg-panel rounded-2xl border border-edge p-3 sm:p-4">
+        <div className="grid grid-cols-[1.4fr_1fr_1fr] font-semibold text-muted px-3 pb-2"><span>{world.labels.what}</span><span>Yesterday</span><span>Today</span></div>
         <ul className="space-y-1.5">
           {changes.map((change) => {
             const isFound = found.includes(change.id);
             return (
               <li key={change.id}>
-                <button type="button" disabled={isDone} onClick={() => check(change)} className={`w-full grid grid-cols-[1.4fr_1fr_1fr] items-center text-left font-bold rounded-xl px-3 py-1 border-b-4 transition-colors ${isFound ? "bg-gold border-[#c99200]" : "bg-sky border-line enabled:hover:brightness-95"} ${isDone && !isFound ? "opacity-45" : ""}`}>
-                  <span>{change.label}{isFound && change.kind !== "same" && <span className="ml-2 rounded-md bg-ink text-white text-xs px-1.5 py-0.5">{TAGS[change.kind]}</span>}</span>
+                <button type="button" disabled={isDone} onClick={() => check(change)} className={`relative w-full grid grid-cols-[1.4fr_1fr_1fr] items-center text-left font-semibold rounded-xl px-3 py-1 border transition-colors ${isFound ? "bg-gold/15 border-gold" : "bg-sub border-edge enabled:hover:border-link"} ${isDone && !isFound ? "opacity-45" : ""}`}>
+                  <Pointer show={isPointing && change === target} />
+                  <span>{change.label}{isFound && change.kind !== "same" && <span className="ml-2 rounded-md bg-main text-page text-xs px-1.5 py-0.5">{TAGS[change.kind]}</span>}</span>
                   <span>{change.before === null ? "nothing" : money(change.before)}</span>
                   <span>{change.after === null ? "nothing" : money(change.after)}</span>
                 </button>
@@ -48,12 +52,20 @@ const SpotTheChange = ({ world, say, onDone }: LevelProps & { onDone: () => void
           })}
         </ul>
       </div>
-      <div className="h-14 text-center">{isDone && <Chunky onClick={onDone}>Drive the truck</Chunky>}</div>
+      {isDone && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-panel rounded-2xl border border-edge px-4 py-3">
+          <div>
+            <h2 className="font-semibold text-lg leading-tight">The database keeps a diary</h2>
+            <p className="font-medium">{changes.map((change) => (change.kind === "same" ? null : <span key={change.id} className="inline-block mr-4"><strong className="text-link">{DIARY[change.kind]}</strong> #{change.id}</span>))}</p>
+          </div>
+          <Action onClick={onDone}>Send just these</Action>
+        </div>
+      )}
     </div>
   );
 };
 
-const RememberTheMove = ({ world, say, win }: LevelProps) => {
+const RememberTheMove = ({ world, say, win, isPointing }: LevelProps) => {
   const [history, setHistory] = useState<History | null>(null);
   const [mover] = world.people;
   const cities = getCityTotals(world, history ?? "keep");
@@ -72,28 +84,28 @@ const RememberTheMove = ({ world, say, win }: LevelProps) => {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <p className="text-center text-lg font-semibold"><strong>{mover.name}</strong> moved from {mover.city} to {world.newCity}. What should we do with the old city?</p>
+      <p className="text-center text-lg font-medium"><strong>{mover.name}</strong> moved from {mover.city} to {world.newCity}. What should we do with the old city?</p>
       <div className="grid grid-cols-2 gap-4">
-        <Chunky look={history === "erase" ? "gold" : "plain"} onClick={() => choose("erase")} aria-pressed={history === "erase"}>Rub it out</Chunky>
-        <Chunky look={history === "keep" ? "gold" : "plain"} onClick={() => choose("keep")} aria-pressed={history === "keep"}>Keep both</Chunky>
+        <Action look={history === "erase" ? "gold" : "plain"} onClick={() => choose("erase")} aria-pressed={history === "erase"}>Rub it out</Action>
+        <Action look={history === "keep" ? "gold" : "plain"} onClick={() => choose("keep")} aria-pressed={history === "keep"} className="relative"><Pointer show={isPointing} />Keep both</Action>
       </div>
       {history && (
         <div className="grid sm:grid-cols-2 gap-4">
-          <div className="bg-white rounded-3xl border-4 border-ink p-4">
-            <h2 className="font-bold text-xl mb-3">What we remember</h2>
+          <div className="bg-panel rounded-2xl border border-edge p-4">
+            <h2 className="font-semibold text-xl mb-3">What we remember</h2>
             <ul className="space-y-2">
               {rows[history].map((row) => (
-                <li key={row.city} className="flex items-center gap-2 bg-crm-pale rounded-xl p-2 font-bold"><Block piece="who" size={32} /><span>{mover.name}, {row.city}<span className="block text-sm text-soft">{row.note}</span></span></li>
+                <li key={row.city} className="flex items-center gap-2 bg-crm-pale rounded-xl p-2 font-semibold"><Block piece="who" size={32} /><span>{mover.name}, {row.city}<span className="block text-sm text-muted">{row.note}</span></span></li>
               ))}
             </ul>
           </div>
-          <div className="bg-white rounded-3xl border-4 border-ink p-4">
-            <h2 className="font-bold text-xl mb-3">{mover.name}&apos;s money, by city</h2>
+          <div className="bg-panel rounded-2xl border border-edge p-4">
+            <h2 className="font-semibold text-xl mb-3">{mover.name}&apos;s money, by city</h2>
             <ul className="space-y-3">
               {cities.map((city) => (
-                <li key={city.city} className="font-bold">
+                <li key={city.city} className="font-semibold">
                   <span className="flex justify-between"><span>{city.city}</span><span>{money(city.total)}</span></span>
-                  <span className="block h-5 rounded-md bg-sky overflow-hidden"><span className="block h-full rounded-md bg-play transition-[width] duration-700" style={{ width: `${(100 * city.total) / biggest}%` }} /></span>
+                  <span className="block h-5 rounded-md bg-sub overflow-hidden"><span className="block h-full rounded-md bg-play transition-[width] duration-700" style={{ width: `${(100 * city.total) / biggest}%` }} /></span>
                 </li>
               ))}
             </ul>

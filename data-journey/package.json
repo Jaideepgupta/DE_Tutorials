@@ -10,8 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/baloo-2": "^6.0.2",
-    "@fontsource-variable/nunito": "^6.0.2",
+    "@fontsource-variable/fredoka": "^6.0.1",
+    "@fontsource-variable/inter": "^6.0.2",
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.17.0",
     "next": "16.2.7",

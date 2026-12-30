@@ -33,7 +33,7 @@ const makeBill = (world: World, id: number, [person, item, place, date]: (typeof
 /** Silver: the clean bills. */
 export const getSilver = (world: World): Bill[] => STORY.map((row, i) => makeBill(world, i + 1, row));
 
-export type Problem = "copy" | "spelling" | "missing";
+export type Problem = "copy" | "spelling" | "date" | "missing";
 
 export interface BronzeRow {
   key: string;
@@ -42,18 +42,25 @@ export interface BronzeRow {
   /** The name once its spelling is fixed. */
   cleanWho: string;
   what: string;
+  /** The date as it was typed, which may not match the others. */
+  date: string;
+  cleanDate: string;
   amount: number | null;
   problem: Problem | null;
 }
 
-/** Bronze: the same bills as they really arrive, with three problems to find. */
+/** Bronze: the same bills as they really arrive, with four problems to find. */
 export const getBronze = (world: World): BronzeRow[] => {
-  const rows = getSilver(world).map((bill): BronzeRow => ({ key: `b${bill.id}`, id: bill.id, who: bill.who, cleanWho: bill.who, what: bill.what, amount: bill.amount, problem: null }));
+  const rows = getSilver(world).map((bill): BronzeRow => ({ key: `b${bill.id}`, id: bill.id, who: bill.who, cleanWho: bill.who, what: bill.what, date: shortDate(bill.date), cleanDate: shortDate(bill.date), amount: bill.amount, problem: null }));
   const copy: BronzeRow = { ...rows[1], key: "copy", problem: "copy" };
   const messy: BronzeRow = { ...rows[2], who: scramble(rows[2].who), problem: "spelling" };
-  const missing: BronzeRow = { key: "missing", id: 7, who: world.people[2].name, cleanWho: world.people[2].name, what: world.items[1].name, amount: null, problem: "missing" };
-  return [rows[0], rows[1], copy, messy, rows[3], missing, rows[4], rows[5]];
+  const oddDate: BronzeRow = { ...rows[3], date: "20.02.26", problem: "date" };
+  const missing: BronzeRow = { key: "missing", id: 7, who: world.people[2].name, cleanWho: world.people[2].name, what: world.items[1].name, date: "15 Mar", cleanDate: "15 Mar", amount: null, problem: "missing" };
+  return [rows[0], rows[1], copy, messy, oddDate, missing, rows[4], rows[5]];
 };
+
+/** How many Bronze rows arrive before the truck breaks down and has to start again. */
+export const FIRST_TRIP = 2;
 
 /** "Meena" to "mEENA": wrong, but still readable. */
 export const scramble = (name: string): string => name.charAt(0).toLowerCase() + name.slice(1).toUpperCase();
@@ -109,6 +116,9 @@ export type Dimension = "who" | "what" | "where" | "when";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthOf = (date: string): string => MONTHS[Number(date.slice(5, 7)) - 1];
 
+/** 2026-02-20 to "20 Feb". */
+export const shortDate = (date: string): string => `${Number(date.slice(8, 10))} ${monthOf(date)}`;
+
 export const totalsBy = (bills: readonly Bill[], dimension: Dimension): { name: string; total: number }[] => {
   const totals = new Map<string, number>();
   for (const bill of bills) {
@@ -118,6 +128,15 @@ export const totalsBy = (bills: readonly Bill[], dimension: Dimension): { name: 
   const rows = [...totals].map(([name, total]) => ({ name, total }));
   // Months stay in calendar order; everything else runs biggest first.
   return dimension === "when" ? rows : rows.sort((a, b) => b.total - a.total);
+};
+
+export type Machine = "add" | "match";
+
+/** The shelf after the same boxes are delivered again and again. */
+export const deliver = (bills: readonly Bill[], times: number, machine: Machine): Bill[] => {
+  const arrivals = Array.from({ length: times }, () => bills).flat();
+  // Matching on the bill number replaces a box instead of adding a second one.
+  return machine === "add" ? arrivals : [...new Map(arrivals.map((bill) => [bill.id, bill])).values()];
 };
 
 /** Rupees the way people say them: ₹8,000, ₹60 lakh, ₹2 crore. */

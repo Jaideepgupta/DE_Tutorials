@@ -61,8 +61,8 @@ export const Building = ({ id, className }: { id: WorldId; className?: string })
 /** The CRM building: a house full of faces. */
 export const CrmHouse = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 160 112" className={className} aria-hidden="true">
-    <rect x="22" y="46" width="116" height="64" rx="5" fill="#ff9c8c" stroke={INK} strokeWidth="4" />
-    <path d="M10 50 80 8l70 42z" fill="#d9412c" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+    <rect x="22" y="46" width="116" height="64" rx="5" fill="#f9a8d4" stroke={INK} strokeWidth="4" />
+    <path d="M10 50 80 8l70 42z" fill="#db2777" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
     {[46, 80, 114].map((x, i) => (
       <g key={x}>
         <rect x={x - 14} y="60" width="28" height="32" rx="5" fill={PANE} stroke={INK} strokeWidth="3" />
@@ -91,7 +91,7 @@ export const ErpStore = ({ className }: { className?: string }) => (
 
 export const TruckCab = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 70 80" className={className} aria-hidden="true">
-    <path d="M4 8h34l24 28v34H4z" fill="#2f50e6" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+    <path d="M4 8h34l24 28v34H4z" fill="#2563eb" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
     <path d="M14 18h20l15 18H14z" fill="#d9edff" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
     <circle cx="36" cy="68" r="10" fill={INK} /><circle cx="36" cy="68" r="4" fill="#fff" />
   </svg>
