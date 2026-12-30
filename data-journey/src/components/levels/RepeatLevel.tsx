@@ -39,7 +39,7 @@ export const RepeatLevel = ({ world, say, win, isPointing }: LevelProps) => {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4">
+    <div className="space-y-4">
       <p className="text-center text-lg font-medium text-balance">{isReady ? <>Which machine is <strong>safe to press twice</strong>?</> : <>Both machines get the same {bills.length} boxes. Press each one <strong>twice</strong>.</>}</p>
       <div className="grid grid-cols-2 gap-3 sm:gap-6">
         {IDS.map((id) => {

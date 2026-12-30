@@ -32,7 +32,7 @@ const SpotTheChange = ({ world, say, onDone, isPointing }: LevelProps & { onDone
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-3">
+    <div className="space-y-3">
       <p className="text-center text-lg font-medium">The truck went yesterday. Today, only <strong>three</strong> things are different. Tap them.</p>
       <div className="bg-panel rounded-2xl border border-edge p-3 sm:p-4">
         <div className="grid grid-cols-[1.4fr_1fr_1fr] font-semibold text-muted px-3 pb-2"><span>{world.labels.what}</span><span>Yesterday</span><span>Today</span></div>
@@ -83,7 +83,7 @@ const RememberTheMove = ({ world, say, win, isPointing }: LevelProps) => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="space-y-5">
       <p className="text-center text-lg font-medium"><strong>{mover.name}</strong> moved from {mover.city} to {world.newCity}. What should we do with the old city?</p>
       <div className="grid grid-cols-2 gap-4">
         <Action look={history === "erase" ? "gold" : "plain"} onClick={() => choose("erase")} aria-pressed={history === "erase"}>Rub it out</Action>

@@ -69,7 +69,7 @@ export const LoadLevel = ({ world, say, win, isPointing }: LevelProps) => {
           );
         })}
       </div>
-      <motion.div animate={{ x: isFull ? "8%" : "0%" }} transition={{ delay: 0.5, duration: 1, ease: "easeInOut" }} className="order-first sm:order-last flex items-end max-w-2xl mx-auto w-[92%]">
+      <motion.div animate={{ x: isFull ? "8%" : "0%" }} transition={{ delay: 0.5, duration: 1, ease: "easeInOut" }} className="order-first sm:order-last flex items-end mx-auto w-[92%] max-w-5xl">
         <div className="relative flex-1 mb-3">
           <div className="min-h-24 rounded-xl border border-edge bg-panel p-2.5 grid grid-cols-2 gap-2 content-end">
             {systems.flatMap((system) => world[system].filter((t) => loaded.includes(t.name)).map((table) => <TableChip key={table.name} table={table} system={system} />))}

@@ -1,65 +1,44 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
-import { Check, Download, Plug } from "lucide-react";
-import { getToday, money, sum, toCsv, totalsBy, type Dimension } from "../../game/rules";
-import { Block, Action, Pointer, type LevelProps } from "../kit";
+import { Download, Route } from "lucide-react";
+import { getToday, money, sum, toCsv, type Dimension } from "../../game/rules";
+import { Lineage } from "../bi/Lineage";
+import { PowerBiView } from "../bi/PowerBiView";
+import { TableauView } from "../bi/TableauView";
+import { DIMENSIONS } from "../bi/types";
+import { Action, Pointer, type LevelProps } from "../kit";
 
-const TOOLS = ["Tableau", "Power BI"];
-const DIMENSIONS: Dimension[] = ["what", "when", "who", "where"];
-const CHARTS_TO_WIN = 3;
-type Rows = { name: string; total: number }[];
-
-const Bars = ({ rows }: { rows: Rows }) => {
-  const biggest = Math.max(...rows.map((row) => row.total));
-  return (
-    <ul className="space-y-1.5">
-      {rows.map((row) => (
-        <li key={row.name} className="grid grid-cols-[6rem_1fr] items-center gap-2 text-sm font-semibold">
-          <span className="truncate">{row.name}</span>
-          <span className="flex items-center gap-1.5">
-            <motion.span initial={{ width: 0 }} animate={{ width: `${(58 * row.total) / biggest}%` }} transition={{ duration: 0.6 }} className="h-5 rounded-r-md bg-play shrink-0" />
-            <span className="whitespace-nowrap text-xs">{money(row.total)}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-};
-
-const LineChart = ({ rows }: { rows: Rows }) => {
-  const biggest = Math.max(...rows.map((row) => row.total));
-  const points = rows.map((row, i) => ({ ...row, x: 12 + (i * 176) / Math.max(1, rows.length - 1), y: 74 - (58 * row.total) / biggest }));
-  return (
-    <svg viewBox="0 0 200 98" className="w-full" role="img" aria-label={rows.map((row) => `${row.name} ${money(row.total)}`).join(", ")}>
-      <line x1="6" x2="194" y1="78" y2="78" stroke="var(--edge)" strokeWidth="2" />
-      <motion.polyline points={points.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="var(--link)" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }} />
-      {points.map((p) => (
-        <g key={p.name}>
-          <circle cx={p.x} cy={p.y} r="5" fill="var(--panel)" stroke="var(--link)" strokeWidth="3" />
-          <text x={p.x} y="93" textAnchor="middle" fontSize="10" fontWeight="700" fill="currentColor">{p.name}</text>
-        </g>
-      ))}
-    </svg>
-  );
-};
+const CHARTS_NEEDED = 3;
+const TOOLS = {
+  Tableau: { View: TableauView, about: "Pills on shelves" },
+  "Power BI": { View: PowerBiView, about: "Tick boxes and DAX" },
+} as const;
+type Tool = keyof typeof TOOLS;
 
 export const DashboardLevel = ({ world, say, win, isPointing }: LevelProps) => {
-  const [tool, setTool] = useState<string | null>(null);
+  const [tool, setTool] = useState<Tool>("Tableau");
   const [charts, setCharts] = useState<Dimension[]>([]);
+  const [isTraced, setIsTraced] = useState(false);
   const bills = getToday(world);
+  const { View } = TOOLS[tool];
+  const canTrace = charts.length >= CHARTS_NEEDED;
 
-  const connect = (name: string) => {
+  const switchTo = (name: Tool) => {
     setTool(name);
-    say(`${name} is plugged into your star. Tap a piece to turn it into a chart.`, "good");
+    if (name !== tool) say(`Same Gold star, different tool. The total is still ${money(sum(bills))}.`, "good");
   };
 
   const add = (dimension: Dimension) => {
     const next = [...charts, dimension];
     setCharts(next);
-    if (next.length >= CHARTS_TO_WIN) win();
-    else say(`Nice chart! Add ${CHARTS_TO_WIN - next.length} more.`, "good");
+    if (next.length < CHARTS_NEEDED) say(`Nice chart! Add ${CHARTS_NEEDED - next.length} more.`, "good");
+    else if (!isTraced) say("Your boss asks: where did this number come from?");
+  };
+
+  const trace = () => {
+    setIsTraced(true);
+    win();
   };
 
   const download = () => {
@@ -71,60 +50,30 @@ export const DashboardLevel = ({ world, say, win, isPointing }: LevelProps) => {
     URL.revokeObjectURL(url);
   };
 
-  if (!tool) {
-    return (
-      <div className="max-w-2xl mx-auto text-center space-y-6">
-        <p className="text-lg font-medium">Your star is ready. Pick a tool and plug it in.</p>
-        <svg viewBox="-6 -6 112 112" className="w-36 mx-auto" aria-hidden="true"><path d="M50 -6 66 34 106 50 66 66 50 106 34 66 -6 50 34 34z" fill="#fbbf24" strokeLinejoin="round" /></svg>
-        <div className="grid sm:grid-cols-2 gap-4">
-          {TOOLS.map((name, i) => (
-            <Action key={name} look="plain" onClick={() => connect(name)} className="relative py-6! text-xl! flex items-center justify-center gap-3"><Pointer show={isPointing && i === 0} /><Plug aria-hidden="true" />{name}</Action>
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="group" aria-label="BI tool" className="flex gap-1 bg-sub border border-edge rounded-xl p-1">
+          {(Object.keys(TOOLS) as Tool[]).map((name) => (
+            <button key={name} type="button" aria-pressed={name === tool} onClick={() => switchTo(name)} className={`rounded-lg px-4 py-1.5 text-left ${name === tool ? "bg-play text-white" : "hover:bg-panel"}`}>
+              <span className="block font-semibold leading-tight">{name}</span><span className={`block text-xs ${name === tool ? "text-blue-100" : "text-muted"}`}>{TOOLS[name].about}</span>
+            </button>
           ))}
         </div>
+        <p className="text-muted flex-1 min-w-48">{canTrace ? "Both tools read the same Gold star." : `Tap fields to add ${CHARTS_NEEDED} charts. Switch tools any time.`}</p>
+        {canTrace && !isTraced && <Action onClick={trace} className="relative flex items-center gap-2"><Pointer show={isPointing} /><Route size={18} aria-hidden="true" />Trace this number</Action>}
       </div>
-    );
-  }
-
-  return (
-    <div className="grid md:grid-cols-[11.5rem_1fr] gap-5">
-      <div>
-        <p className="font-semibold mb-2">Show {world.labels.amount.toLowerCase()} by</p>
-        <div className="grid grid-cols-2 md:grid-cols-1 gap-2.5">
-          {DIMENSIONS.map((dimension) => {
-            const isUsed = charts.includes(dimension);
-            return (
-              <button key={dimension} type="button" disabled={isUsed} onClick={() => add(dimension)} className={`relative flex items-center gap-2 rounded-2xl border px-2.5 py-1.5 font-semibold text-lg text-left transition ${isUsed ? "border-edge bg-sub/50 text-muted" : "border-edge bg-panel hover:-translate-y-0.5"}`}>
-                <Pointer show={isPointing && dimension === DIMENSIONS.find((d) => !charts.includes(d))} />
-                <Block piece={dimension} size={34} />{world.labels[dimension]}{isUsed && <Check size={20} className="ml-auto" aria-label="added" />}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <section aria-label="Your dashboard" className="bg-panel rounded-2xl border border-edge overflow-hidden min-h-80">
-        <div className="bg-sub border-b border-edge px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-xl">{world.name} dashboard</h2>
-          <span className="font-medium">a pretend {tool}</span>
-        </div>
-        <div className="p-4 space-y-4">
-          <p className=""><span className="font-bold text-4xl">{money(sum(bills))}</span> <span className="font-medium text-muted text-lg">from {bills.length} {world.bills}</span></p>
-          {charts.length === 0 && <p className="text-muted font-medium text-center py-12 border-2 border-dashed border-edge rounded-2xl">Your charts will appear here.</p>}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-x-6 gap-y-4">
-            {charts.map((dimension) => (
-              <div key={dimension}>
-                <h3 className="font-semibold text-lg mb-1">By {world.labels[dimension].toLowerCase()}</h3>
-                {dimension === "when" ? <LineChart rows={totalsBy(bills, dimension)} /> : <Bars rows={totalsBy(bills, dimension)} />}
-              </div>
-            ))}
-          </div>
-          {charts.length >= CHARTS_TO_WIN && (
-            <div className="border-t border-edge pt-4 flex flex-wrap items-center gap-3">
-              <Action look="plain" onClick={download} className="flex items-center gap-2"><Download size={20} aria-hidden="true" />Download the data</Action>
-              <p className="font-medium text-muted flex-1 min-w-52">Open this file in the real Tableau or Power BI and build it for yourself.</p>
-            </div>
-          )}
-        </div>
+      {isTraced && <Lineage world={world} bills={bills} />}
+      <section aria-label={`A pretend ${tool}`} className="rounded-2xl border border-edge overflow-hidden shadow-xl">
+        <p className="bg-sub text-muted text-xs text-center py-1.5">A pretend {tool}, simplified for the game</p>
+        <View world={world} bills={bills} charts={charts} onAdd={add} target={isPointing && !canTrace ? DIMENSIONS.find((dimension) => !charts.includes(dimension)) : undefined} />
       </section>
+      {isTraced && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Action look="plain" onClick={download} className="flex items-center gap-2"><Download size={18} aria-hidden="true" />Download the data</Action>
+          <p className="text-muted flex-1 min-w-52">Open this file in the real Tableau or Power BI and build it for yourself.</p>
+        </div>
+      )}
     </div>
   );
 };

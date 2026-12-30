@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliver, FIRST_TRIP, getBronze, getChanges, getCityTotals, getSilver, getToday, money, sum, toCsv, totalsBy, type Dimension } from "./rules";
+import { shelvesToOpen, toShelves, deliver, FIRST_TRIP, getBronze, getChanges, getCityTotals, getSilver, getToday, money, sum, toCsv, totalsBy, type Dimension } from "./rules";
 import { WORLDS } from "./worlds";
 
 describe.each(WORLDS)("$name", (world) => {
@@ -8,6 +8,15 @@ describe.each(WORLDS)("$name", (world) => {
     expect(bronze.filter((row) => row.problem).map((row) => row.problem)).toEqual(["copy", "spelling", "date", "missing"]);
     const kept = bronze.filter((row) => row.problem !== "copy" && row.problem !== "missing");
     expect(kept.map((row) => row.amount)).toEqual(getSilver(world).map((bill) => bill.amount));
+  });
+
+  it("opens every shelf for one column in rows, and a single shelf in columns", () => {
+    const bills = getSilver(world).slice(0, 4);
+    const [rows, columns] = [toShelves(bills, "rows"), toShelves(bills, "columns")];
+    expect(shelvesToOpen(rows, "amount")).toBe(4);
+    expect(shelvesToOpen(columns, "amount")).toBe(1);
+    const values = (shelves: typeof rows) => shelves.flat().map((cell) => `${cell.id}${cell.field}${cell.text}`).sort();
+    expect(values(columns)).toEqual(values(rows));
   });
 
   it("gets its copy from the truck starting again", () => {

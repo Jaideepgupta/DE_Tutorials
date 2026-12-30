@@ -130,6 +130,28 @@ export const totalsBy = (bills: readonly Bill[], dimension: Dimension): { name: 
   return dimension === "when" ? rows : rows.sort((a, b) => b.total - a.total);
 };
 
+export type Layout = "rows" | "columns";
+export type Field = "id" | "who" | "what" | "amount";
+export const FIELDS: Field[] = ["id", "who", "what", "amount"];
+
+export interface Cell {
+  id: number;
+  field: Field;
+  text: string;
+}
+
+/** The same values on shelves: one shelf per bill, or one shelf per column. */
+export const toShelves = (bills: readonly Bill[], layout: Layout): Cell[][] => {
+  const cell = (bill: Bill, field: Field): Cell => ({ id: bill.id, field, text: field === "amount" ? money(bill.amount) : String(bill[field]) });
+  return layout === "rows"
+    ? bills.map((bill) => FIELDS.map((field) => cell(bill, field)))
+    : FIELDS.map((field) => bills.map((bill) => cell(bill, field)));
+};
+
+/** How many shelves have to be opened to read one column. */
+export const shelvesToOpen = (shelves: readonly Cell[][], field: Field): number =>
+  shelves.filter((shelf) => shelf.some((cell) => cell.field === field)).length;
+
 export type Machine = "add" | "match";
 
 /** The shelf after the same boxes are delivered again and again. */

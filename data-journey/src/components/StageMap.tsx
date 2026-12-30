@@ -7,6 +7,7 @@ import { LEVELS } from "../game/levels";
 const PASTELS = [
   "bg-purple-100 text-purple-700 border-purple-300",
   "bg-pink-100 text-pink-700 border-pink-300",
+  "bg-sky-100 text-sky-700 border-sky-300",
   "bg-orange-100 text-orange-700 border-orange-300",
   "bg-slate-100 text-slate-600 border-slate-300",
   "bg-yellow-100 text-yellow-700 border-yellow-400",
@@ -25,7 +26,7 @@ interface StageMapProps {
 /** The whole pipeline, with a glow on the stage being played. */
 export const StageMap = ({ index, won, isEli5, onOpen }: StageMapProps) => (
   <nav aria-label="Stages" className="bg-sub border-b border-edge px-3 sm:px-6 pt-4 pb-2.5">
-    <ol className="max-w-6xl mx-auto flex items-start">
+    <ol className="flex items-start">
       {LEVELS.map((level, i) => {
         const isActive = i === index;
         const isDone = won.includes(level.id);

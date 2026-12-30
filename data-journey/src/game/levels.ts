@@ -1,10 +1,12 @@
 export interface Word {
   term: string;
+  /** What the letters stand for, or its other name. */
+  full?: string;
   meaning: string;
 }
 
 export interface LevelInfo {
-  id: "load" | "sort" | "bronze" | "silver" | "gold" | "change" | "repeat" | "dashboard";
+  id: "load" | "sort" | "lake" | "bronze" | "silver" | "gold" | "change" | "repeat" | "dashboard";
   /** The simple name, used in ELI5 mode. */
   name: string;
   /** The real name, used in Engineer mode. */
@@ -31,9 +33,10 @@ export const LEVELS: LevelInfo[] = [
     hints: ["Pink boxes know people. Green boxes know money.", "The little key is each row's own number, so rows never get mixed up.", "The first number in the first pink box is in a green box too. That is how they join later."],
     tools: "Salesforce is a CRM. SAP is an ERP. Fivetran and Airbyte are trucks.",
     words: [
-      { term: "CRM", meaning: "remembers people" },
-      { term: "ERP", meaning: "remembers money and things we sell" },
+      { term: "CRM", full: "Customer relationship management", meaning: "the system that remembers people" },
+      { term: "ERP", full: "Enterprise resource planning", meaning: "the system that remembers money and things we sell" },
       { term: "Ingestion", meaning: "bringing data from many places into one" },
+      { term: "Primary key", meaning: "a number that belongs to one row only" },
     ],
   },
   {
@@ -42,13 +45,32 @@ export const LEVELS: LevelInfo[] = [
     term: "OLTP / OLAP",
     why: "One system is built to save quickly. Another is built to answer big questions. Mixing them up makes both slow.",
     title: "Who should do this job?",
-    task: "The Counter is fast at one small thing. The Detective reads everything.",
-    praise: "You know who to ask! That's why we move data out of the Counter.",
-    hints: ["One person or one row? Ask the Counter.", "Words like most, total or compare? Ask the Detective.", "Watch the little table light up: a row for the Counter, a column for the Detective."],
-    tools: "PostgreSQL is a Counter. Snowflake and BigQuery are Detectives.",
+    task: "",
+    praise: "One click, and big questions got four times easier.",
+    hints: ["One person or one row? Ask the Counter.", "Words like most, total or compare? Ask the Detective.", "Same boxes, new shelves. Count how many shelves you must open."],
+    tools: "PostgreSQL keeps rows together. Snowflake, BigQuery and Parquet files keep columns together.",
     words: [
-      { term: "OLTP", meaning: "the Counter: saves one small thing at a time" },
-      { term: "OLAP", meaning: "the Detective: reads lots to answer a big question" },
+      { term: "OLTP", full: "Online transaction processing", meaning: "built to save one small thing, fast" },
+      { term: "OLAP", full: "Online analytical processing", meaning: "built to read a lot and answer big questions" },
+      { term: "Normalisation", meaning: "splitting data into linked tables, so nothing is written twice" },
+      { term: "Row store", meaning: "keeps each row together, good for saving" },
+      { term: "Column store", meaning: "keeps each column together, good for adding up" },
+    ],
+  },
+  {
+    id: "lake",
+    name: "Lake",
+    term: "Data Lake",
+    why: "Data comes in many shapes: tables, spreadsheets, app messages, plain text. We need one place that takes everything before we tidy it.",
+    title: "Where can all of this go?",
+    task: "Four very different files have arrived. Pick a home that takes them all.",
+    praise: "Splash! The lake takes everything, and we sort it out later.",
+    hints: ["Look at the files. Are they all neat tables?", "A warehouse wants its shelves planned first.", "A lake never says no. That is handy, but somebody still has to clean up."],
+    tools: "Amazon S3, Azure Data Lake and Google Cloud Storage hold data lakes.",
+    words: [
+      { term: "Data lake", meaning: "cheap storage that takes any kind of file" },
+      { term: "Data warehouse", meaning: "neat tables, ready for questions" },
+      { term: "Lakehouse", meaning: "a lake with warehouse-style tables on top" },
     ],
   },
   {
@@ -62,8 +84,8 @@ export const LEVELS: LevelInfo[] = [
     hints: ["Bronze is like a photo of what arrived. You don't draw on the photo.", "When the truck breaks down, it starts again, so a box can arrive twice.", "If a cleaning rule is wrong one day, we come back here and try again."],
     tools: "Bronze often lives in cheap storage such as Amazon S3 or Azure Data Lake.",
     words: [
-      { term: "Bronze", meaning: "data just as it came, mess and all" },
-      { term: "Raw data", meaning: "data nobody has touched yet" },
+      { term: "Bronze", full: "Raw layer", meaning: "data just as it came, mess and all" },
+      { term: "Medallion", meaning: "the Bronze, Silver, Gold way of cleaning data step by step" },
     ],
   },
   {
@@ -77,8 +99,10 @@ export const LEVELS: LevelInfo[] = [
     hints: ["Look for the same number twice.", "Look for a name or a date written in a strange way.", "Look for an empty amount. We never guess it."],
     tools: "People write these rules in SQL, often with dbt or Databricks.",
     words: [
-      { term: "Silver", meaning: "the same data, cleaned" },
+      { term: "Silver", full: "Clean layer", meaning: "the same data, cleaned" },
+      { term: "Deduplication", meaning: "removing copies of the same row" },
       { term: "Quarantine", meaning: "a safe place for rows we can't trust yet" },
+      { term: "Reconciliation", meaning: "counting rows in and out, to prove nothing got lost" },
     ],
   },
   {
@@ -92,9 +116,12 @@ export const LEVELS: LevelInfo[] = [
     hints: ["Something you can add up goes in the middle.", "Words that describe it go around the outside.", "To answer a question, use the middle and just one point."],
     tools: "Gold tables are what Tableau and Power BI read.",
     words: [
-      { term: "Gold", meaning: "data shaped so questions are easy" },
+      { term: "Gold", full: "Business layer", meaning: "data shaped so questions are easy" },
+      { term: "Star schema", meaning: "one fact table with dimensions around it" },
       { term: "Fact", meaning: "the number in the middle" },
       { term: "Dimension", meaning: "the who, what, where and when around it" },
+      { term: "Aggregation", meaning: "many rows added up into one number" },
+      { term: "Data mart", meaning: "a small Gold area made for one team" },
     ],
   },
   {
@@ -108,8 +135,10 @@ export const LEVELS: LevelInfo[] = [
     hints: ["Compare Yesterday and Today on each row.", "A box can be new, changed or gone.", "When someone moves house, their old bills still belong to the old city."],
     tools: "Debezium reads a database's diary. dbt snapshots remember old versions.",
     words: [
-      { term: "CDC", meaning: "change data capture: carry only what changed" },
-      { term: "SCD", meaning: "how we remember old versions. Type 1 rubs them out, Type 2 keeps them" },
+      { term: "CDC", full: "Change data capture", meaning: "send only the rows that changed" },
+      { term: "SCD", full: "Slowly changing dimension", meaning: "what we do when a detail, like a city, changes" },
+      { term: "SCD Type 1", meaning: "write over the old value, so the past is lost" },
+      { term: "SCD Type 2", meaning: "keep the old row and add a new one, with dates" },
     ],
   },
   {
@@ -123,23 +152,38 @@ export const LEVELS: LevelInfo[] = [
     hints: ["Trucks break down, so the same boxes will come again some day.", "Press each button twice and watch the total.", "A lift button works like this: press it five times and the lift still comes once."],
     tools: "In SQL, INSERT adds and MERGE matches.",
     words: [
-      { term: "Idempotent", meaning: "do it once or many times, and the answer is the same" },
-      { term: "Merge", meaning: "match on the number, then replace instead of adding" },
+      { term: "Idempotency", meaning: "run it once or many times, and the answer is the same" },
+      { term: "Append", meaning: "always add new rows, so copies can creep in" },
+      { term: "Merge", full: "Also called upsert", meaning: "update the row if it exists, add it if not" },
     ],
   },
   {
     id: "dashboard",
     name: "Show",
-    term: "Dashboard",
+    term: "BI Layer",
     why: "All that work is for this moment: someone looks at a picture and knows what to do next.",
-    title: "Make a dashboard",
+    title: "Show it in a BI tool",
     task: "",
-    praise: "You made a dashboard from two messy buildings of data!",
-    hints: ["Each point of your star can become a chart.", "Dates make a line. Names make bars.", "All the charts add up to the same total. If they didn't, something would be broken."],
+    praise: "You can prove where every number came from!",
+    hints: ["Each point of your star can become a chart.", "Try both tools. They look different, but the total is the same.", "If someone asks where a number came from, follow it backwards."],
     tools: "Tableau, Power BI and Looker are BI tools.",
     words: [
-      { term: "BI tool", meaning: "turns data into pictures, like Tableau or Power BI" },
+      { term: "BI layer", full: "Business intelligence", meaning: "where people see data as charts" },
+      { term: "Measure", meaning: "a number to add up, like amount" },
       { term: "Dashboard", meaning: "many charts on one page" },
+      { term: "Data lineage", meaning: "the path a number took, back to where it began" },
     ],
   },
+];
+
+/** Ideas that sit around the whole pipeline rather than in one stage. */
+export const EXTRA_WORDS: Word[] = [
+  { term: "Data pipeline", meaning: "all these stages joined up, so data flows by itself" },
+  { term: "ETL", full: "Extract, transform, load", meaning: "clean the data first, then store it" },
+  { term: "ELT", full: "Extract, load, transform", meaning: "store the data first, then clean it, as we do here" },
+  { term: "Orchestration", meaning: "a timetable that runs each stage in the right order" },
+  { term: "Batch", meaning: "data moves in groups, such as once a night" },
+  { term: "Streaming", meaning: "data moves the moment it happens" },
+  { term: "Partitioning", meaning: "splitting a big table, often by date, so we read only one part" },
+  { term: "Data quality test", meaning: "a rule that checks the data, such as no empty amounts" },
 ];
