@@ -3,6 +3,9 @@
 
 @import "tailwindcss";
 
+/* The app is dark unless ELI5 mode is on, whatever the OS theme is. */
+@custom-variant dark (&:where(:not(.eli5-theme, .eli5-theme *)));
+
 @theme {
   --background: #ffffff;
   --foreground: #171717;
