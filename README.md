@@ -39,7 +39,7 @@ Capture → Ingest → Store → Clean → Model → Serve → Change → Orches
 ## Features
 
 - **Follow one order:** a side panel shows your order at every layer and highlights what each stage changed
-- **63 concepts, taught where they are needed:** each has a plain explanation, a working definition with its trade-off, and an interview question. All are searchable
+- **63 concepts, taught where they are needed:** each has a plain explanation, a working definition with its trade-off, and a puzzle to think about. All are searchable
 - **The numbers always tie out:** every order is published, quarantined or waiting, and the difference must be zero
 - **Real pipeline logic:** the rules are pure, tested functions in `src/lib`, not animations
 - **4 industries:** E-Commerce, Hospital, Real Estate and Manufacturing

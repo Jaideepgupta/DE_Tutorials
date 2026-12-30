@@ -29,7 +29,7 @@ export const StageShell = ({ children }: { children: React.ReactNode }) => {
 
       {children}
 
-      <Panel title={isEli5Mode ? "New words you just used" : "Concepts at this stage"} subtitle="Open one for the definition, the trade-off and a typical interview question.">
+      <Panel title={isEli5Mode ? "New words you just used" : "Concepts at this stage"} subtitle="Open one for how it works, the trade-off and something to puzzle over.">
         <ConceptList concepts={CONCEPTS[stage]} />
       </Panel>
 

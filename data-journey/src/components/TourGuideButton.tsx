@@ -12,7 +12,7 @@ export const TourGuideButton = () => {
       steps: [
         { element: "#pipeline-map", popover: { title: "The life of your data", description: "Eight stages, from an order in an app to a pipeline that runs itself. Click any stage to jump to it.", side: "bottom", align: "start" } },
         { element: "#order-tracker", popover: { title: "Follow one order", description: "This shows how your first order looks at every layer. Amber values are the ones a stage changed. On a phone, use the button at the bottom.", side: "left", align: "start" } },
-        { element: "#concept-index", popover: { title: "Every concept in one place", description: "Each stage teaches its concepts as you use them. Search them all here, with interview questions.", side: "bottom", align: "end" } },
+        { element: "#concept-index", popover: { title: "Every concept in one place", description: "Each stage teaches its concepts as you use them. Search them all here, with a puzzle for each.", side: "bottom", align: "end" } },
         { element: "#eli5-toggle", popover: { title: "Too much jargon?", description: "Switch to plain, everyday explanations at any time.", side: "bottom", align: "end" } },
       ]
     });
