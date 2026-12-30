@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 import { Info } from "lucide-react";
@@ -14,7 +14,7 @@ export const TourGuideButton = () => {
           element: '#pipeline-map', 
           popover: { 
             title: 'The Data Pipeline', 
-            description: 'This map shows the 7 core stages a piece of data goes through. As you complete actions, you can navigate forward using these circles.', 
+            description: 'This map shows the 7 stages a piece of data goes through, plus one stop (dashed) that explains why we need them. As you complete actions, you can navigate forward using these circles.', 
             side: "bottom", 
             align: 'start' 
           }
@@ -46,10 +46,11 @@ export const TourGuideButton = () => {
   return (
     <button 
       onClick={startTour}
+      aria-label="Start Quick Tour"
       className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700 transition-colors text-sm font-medium"
     >
       <Info size={16} className="text-blue-400" />
-      Start Quick Tour
+      <span className="hidden sm:inline">Start Quick Tour</span>
     </button>
   );
 };

@@ -32,7 +32,7 @@ export const GoldStage = () => {
         title={isEli5Mode ? "Stage 7: The Final Report (Gold)" : "Stage 7: Gold Layer (Data Marts)"} 
         problem={isEli5Mode 
           ? "The boss doesn't want to read a million receipts. They just want the total numbers. How do we summarize the clean data?"
-          : "The business doesn't want to read thousands of rows. They want answers. How do we turn data into insight?"}
+          : "The business doesn't want to read thousands of rows. They want answers. This is the fast OLAP layer from Stage 3: how do we build it?"}
       />
 
       {cleanRows.length === 0 ? <NoCleanData /> : (

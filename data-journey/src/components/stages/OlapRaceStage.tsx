@@ -1,10 +1,21 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { StageHeader } from "../StageHeader";
 import { useOrder } from "../../context/OrderContext";
 import { Database, Zap, Clock } from "lucide-react";
 import { DOMAIN_CONFIG } from "../../config/domainConfig";
+import { getGoldenCustomerSpend } from "../../lib/orders";
+
+// Simulated, and slowed down so each step is visible.
+const HOP_MS = 850;
+const OLAP_MS = 200;
+
+const Answer = ({ total }: { total: number }) => (
+  <p className="mt-4 pt-4 border-t border-panel-border flex justify-between text-sm text-text-muted">
+    Answer <strong className="text-base text-emerald-500">₹{total}</strong>
+  </p>
+);
 
 export const OlapRaceStage = () => {
   const { orders, isEli5Mode, activeDomain } = useOrder();
@@ -15,40 +26,44 @@ export const OlapRaceStage = () => {
   const [olapTime, setOlapTime] = useState<number | null>(null);
   const [oltpActiveHop, setOltpActiveHop] = useState<number>(0);
   
+  const spend = getGoldenCustomerSpend(orders)
+    ?? { customer: config.mockNames[0], orderCount: 1, total: 500 };
+  // Same path as Stage 2: a spend total never needs the products table.
+  const oltpHops = [config.tables.oltpCustomers, config.tables.oltpOrders, config.tables.oltpPayments];
+
   const startRace = () => {
     setIsRacing(true);
     setOltpTime(null);
     setOlapTime(null);
     setOltpActiveHop(0);
 
-    // OLAP finishes almost instantly (simulated 200ms)
     setTimeout(() => {
-      setOlapTime(0.2);
-    }, 200);
+      setOlapTime(OLAP_MS / 1000);
+    }, OLAP_MS);
 
-    // OLTP hops through 4 tables (simulated 3000ms total)
-    let hop = 0;
+    let hop = 1;
+    setOltpActiveHop(hop);
     const oltpInterval = setInterval(() => {
       hop++;
       setOltpActiveHop(hop);
-      if (hop === 4) {
+      if (hop > oltpHops.length) {
         clearInterval(oltpInterval);
-        setOltpTime(3.4);
+        setOltpTime((oltpHops.length * HOP_MS) / 1000);
         setIsRacing(false);
       }
-    }, 850);
+    }, HOP_MS);
   };
-
-  const oltpHops = [config.tables.oltpCustomers, config.tables.oltpOrders, config.tables.oltpProducts, config.tables.oltpPayments];
 
   return (
     <div className="max-w-5xl mx-auto py-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <StageHeader 
-        title="Stage 3: OLTP vs OLAP Race" 
-        problem="If OLTP is slow for reporting, why not keep a separate system pre-organized just for answers?"
+        title={isEli5Mode ? "Stage 3: Why not just use the cash register?" : "Stage 3: Why We Need OLAP"}
+        problem={isEli5Mode
+          ? "Searching every receipt is slow. What if we kept a second set of books, made just for answering questions?"
+          : "If OLTP is slow for reporting, why not keep a separate system pre-organized just for answers?"}
       />
 
-      <div className="bg-panel-bg p-6 rounded-2xl border border-panel-border shadow-xl">
+      <div className="bg-panel-bg p-4 sm:p-6 rounded-2xl border border-panel-border shadow-xl">
         
         {/* EXPLANATORY BLOCK ADDED FOR CLARITY */}
         <div className="mb-8 p-4 bg-blue-900/20 border border-blue-500/30 rounded-xl">
@@ -67,13 +82,19 @@ export const OlapRaceStage = () => {
               : <strong>OLAP (Online Analytical Processing)</strong>}
             {!isEli5Mode && " is designed for reading and analyzing. It pre-joins and organizes the data specifically to answer questions instantly. Hit the Start Race button to see why Data Engineers build OLAP Data Warehouses for reporting!"}
           </p>
+          <p className="text-sm text-text-main opacity-90 mt-3 pt-3 border-t border-blue-500/30">
+            <strong>{isEli5Mode ? "Where does the whiteboard come from? " : "Where this fits: "}</strong>
+            {isEli5Mode
+              ? "We build it next! Your order isn't on it yet. The next four stages collect, copy, clean and add up the receipts."
+              : "this is the goal, not a step your order passes through. Stages 4 to 7 (Lake, Bronze, Silver, Gold) build the OLAP side, and Gold is the layer that serves these fast queries."}
+          </p>
         </div>
 
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
           <div>
             <h2 className="text-xl font-semibold text-text-main">The Query Race</h2>
             <p className="text-sm text-text-muted mt-1">
-              Query: "Find total {config.label === 'Hospital' ? 'bill amount' : config.label === 'Manufacturing' ? 'defect cost' : 'sales'} for {orders[0]?.customer || config.mockNames[0]}"
+              Query: &ldquo;Find total {config.label === 'Hospital' ? 'bill amount' : config.label === 'Manufacturing' ? 'defect cost' : 'sales'} for {spend.customer}&rdquo;
             </p>
           </div>
           <button
@@ -126,6 +147,7 @@ export const OlapRaceStage = () => {
                   </div>
                 )
               })}
+              {oltpTime !== null && <Answer total={spend.total} />}
             </div>
           </div>
 
@@ -138,6 +160,7 @@ export const OlapRaceStage = () => {
               </div>
               <div className="flex items-center gap-2 text-amber-500 font-mono text-xl">
                 <Clock size={20} />
+                {olapTime !== null && <span className="text-xs font-sans font-semibold bg-amber-500/20 px-2 py-0.5 rounded-full">Winner</span>}
                 {olapTime ? `${olapTime.toFixed(1)}s` : "---"}
               </div>
             </div>
@@ -153,19 +176,25 @@ export const OlapRaceStage = () => {
                       : "bg-panel-bg/50 border-panel-border/50 text-text-muted opacity-60"
                 }`}
               >
-                <span>1. Single lookup in pre-joined view</span>
+                <span>1. Read {spend.customer}&apos;s row in the pre-built summary</span>
                 {isRacing && !olapTime && <div className="w-4 h-4 rounded-full bg-amber-500 animate-pulse" />}
               </div>
             </div>
             
-            {olapTime && (
-              <div className="absolute inset-0 bg-amber-500/5 pointer-events-none animate-in fade-in duration-1000 flex items-center justify-center">
-                <span className="text-6xl font-bold text-amber-500/10 rotate-[-15deg]">WINNER</span>
-              </div>
-            )}
+            {olapTime !== null && <Answer total={spend.total} />}
           </div>
 
         </div>
+
+        <p role="status" className="mt-6 text-sm text-text-muted">
+          {oltpTime !== null && (
+            <strong className="text-text-main">
+              Same answer, {oltpHops.length} lookups against 1. The joins still happened, but earlier, when the summary was built.{" "}
+            </strong>
+          )}
+          Times are simulated to show the idea, not measured.
+          {orders.length === 0 && " Showing example data: create an order in Stage 1 to see your own."}
+        </p>
       </div>
     </div>
   );

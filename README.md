@@ -20,10 +20,12 @@
 Beginners get lost when every stage of a data pipeline is explained with different example data. **Data Journey follows one order the whole way.** You create *"Rahul buys a Toy Car for ₹500"*, and that same record:
 
 ```
-Create → OLTP → OLAP → Data Lake → Bronze → Silver → Gold → Dashboard
+Create → OLTP → Data Lake → Bronze → Silver → Gold → Dashboard
 ```
 
-shows up dirty in **Bronze**, gets cleaned in **Silver**, counted in **Gold**, and appears on the **Dashboard**, so the learner can narrate what happened to *their* order at every step.
+Between OLTP and the Data Lake there is one stop that explains *why* the rest exists: an OLTP vs OLAP query race. The order doesn't pass through it, and **Gold** is the OLAP layer it promises.
+
+The record shows up dirty in **Bronze**, gets cleaned in **Silver**, counted in **Gold**, and appears on the **Dashboard**, so the learner can narrate what happened to *their* order at every step.
 
 ## Features
 

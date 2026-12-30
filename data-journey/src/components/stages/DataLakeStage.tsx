@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { StageHeader } from "../StageHeader";
 import { FileSpreadsheet, FileJson, FileText, Database, Waves } from "lucide-react";
 import { useOrder } from "../../context/OrderContext";
@@ -25,15 +25,9 @@ export const DataLakeStage = () => {
     { id: "f4", name: "system_errors.log", type: "Log", color: "border-slate-400 text-slate-300", icon: <FileText size={24} /> }
   ];
 
-  const [sourceFiles, setSourceFiles] = useState<FileItem[]>(getInitialFiles());
+  const [sourceFiles, setSourceFiles] = useState<FileItem[]>(getInitialFiles);
   const [lakeFiles, setLakeFiles] = useState<FileItem[]>([]);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
-
-  // Reset files if domain changes
-  useEffect(() => {
-    setSourceFiles(getInitialFiles());
-    setLakeFiles([]);
-  }, [activeDomain]);
 
   const handleDragStart = (e: React.DragEvent, id: string) => {
     e.dataTransfer.setData("fileId", id);

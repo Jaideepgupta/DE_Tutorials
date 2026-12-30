@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useOrder } from "../context/OrderContext";
+import type { OrderRaw } from "../types";
 
 export const GoldenThreadBadge = () => {
   const { orders } = useOrder();
@@ -11,10 +12,9 @@ export const GoldenThreadBadge = () => {
 
   // Track the first order as the "Golden Thread"
   const order = orders[0];
-  const isDirty = order.rawVersion !== null;
-  const isClean = order.cleanVersion !== null;
+  const { rawVersion, cleanVersion } = order;
 
-  let displayData = {
+  let displayData: Omit<OrderRaw, "type"> = {
     id: order.id,
     customer: order.customer,
     product: order.product,
@@ -22,10 +22,10 @@ export const GoldenThreadBadge = () => {
     date: order.date
   };
 
-  if (isClean && order.stage !== "BRONZE") {
-    displayData = { ...order.cleanVersion } as any;
-  } else if (isDirty && (order.stage === "BRONZE" || order.stage === "SILVER")) {
-    displayData = { ...order.rawVersion } as any;
+  if (cleanVersion && order.stage !== "BRONZE") {
+    displayData = cleanVersion;
+  } else if (rawVersion && (order.stage === "BRONZE" || order.stage === "SILVER")) {
+    displayData = rawVersion;
   }
 
   return (

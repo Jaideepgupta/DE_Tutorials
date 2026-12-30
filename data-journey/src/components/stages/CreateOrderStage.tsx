@@ -3,16 +3,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useOrder } from "../../context/OrderContext";
 import { StageHeader } from "../StageHeader";
-import { Order, OrderRaw, DomainType } from "../../types";
-import { Terminal, Database, Zap, RefreshCw, RotateCcw, Building2, ShoppingCart, Stethoscope, Factory, UserCircle } from "lucide-react";
+import type { DomainType } from "../../types";
+import { createOrder, createRandomOrders } from "../../lib/orders";
+import { Terminal, Zap, RotateCcw, UserCircle } from "lucide-react";
 import { DOMAIN_CONFIG } from "../../config/domainConfig";
-
-/** Spreads bulk orders over the last week so the Dashboard timeline has real history. */
-const randomRecentDate = (): Date => {
-  const date = new Date();
-  date.setDate(date.getDate() - Math.floor(Math.random() * 7));
-  return date;
-};
 
 export const CreateOrderStage = () => {
   const { addOrder, setOrders, orders, isEli5Mode, resetOrders, activeDomain, setActiveDomain } = useOrder();
@@ -36,44 +30,24 @@ export const CreateOrderStage = () => {
     }
   }, [logs]);
 
-  // Update default form values when domain changes
-  useEffect(() => {
-    setCustomer(DOMAIN_CONFIG[activeDomain].mockNames[0]);
-    setType(DOMAIN_CONFIG[activeDomain].mockTypes[0]);
-    setProduct(DOMAIN_CONFIG[activeDomain].mockProducts[0]);
-  }, [activeDomain]);
-
-  const generateSingleOrder = (cust: string, typ: string, prod: string, pr: number, createdAt: Date, canLosePrice: boolean): Order => {
-    const prefix = activeDomain === "HOSPITAL" ? "PAT-" : activeDomain === "REAL_ESTATE" ? "PROP-" : activeDomain === "MANUFACTURING" ? "DEF-" : "ORD-";
-    const newId = `${prefix}${Math.floor(1000 + Math.random() * 9000)}`;
-    
-    const rawVersion: OrderRaw = {
-      id: newId,
-      customer: Math.random() > 0.5 ? cust.toUpperCase() : cust.toLowerCase(),
-      type: typ,
-      product: prod,
-      price: canLosePrice && Math.random() > 0.8 ? null : pr,
-      date: createdAt.toLocaleDateString("en-GB").replace(/\//g, "-"),
-    };
-
-    return {
-      id: newId,
-      customer: cust,
-      type: typ,
-      product: prod,
-      price: pr,
-      date: createdAt.toISOString(),
-      stage: "CREATE",
-      rawVersion,
-      cleanVersion: null,
-      quarantineReason: null,
-      issuesFixed: [],
-    };
+  const selectDomain = (domain: DomainType) => {
+    const next = DOMAIN_CONFIG[domain];
+    setActiveDomain(domain);
+    setCustomer(next.mockNames[0]);
+    setType(next.mockTypes[0]);
+    setProduct(next.mockProducts[0]);
   };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    const newOrder = generateSingleOrder(customer, type, product, Number(price), new Date(), orders.length > 0);
+    const newOrder = createOrder({
+      domain: activeDomain,
+      customer,
+      type,
+      product,
+      price: Number(price),
+      canLosePrice: orders.length > 0,
+    });
     addOrder(newOrder);
     
     addLog(`HTTP POST /api/data received payload from Client`);
@@ -83,17 +57,8 @@ export const CreateOrderStage = () => {
   };
 
   const handleBulkGenerate = (count: number) => {
-    const newOrders: Order[] = [];
-    for (let i = 0; i < count; i++) {
-      const rName = config.mockNames[Math.floor(Math.random() * config.mockNames.length)];
-      const rType = config.mockTypes[Math.floor(Math.random() * config.mockTypes.length)];
-      const rProd = config.mockProducts[Math.floor(Math.random() * config.mockProducts.length)];
-      const rPrice = Math.floor(Math.random() * 9000) + 100;
-      // The first order is the Golden Thread, so it must be able to reach the Dashboard.
-      const isGoldenThread = orders.length === 0 && i === 0;
-      newOrders.push(generateSingleOrder(rName, rType, rProd, rPrice, randomRecentDate(), !isGoldenThread));
-    }
-    
+    const isFirstBatch = orders.length === 0;
+    const newOrders = createRandomOrders(activeDomain, config, count, isFirstBatch);
     setOrders(prev => [...prev, ...newOrders]);
     addLog(`Executing BULK INSERT of ${count} rows...`);
     addLog(`Bulk operation successful. 0 rows rejected.`);
@@ -118,7 +83,7 @@ export const CreateOrderStage = () => {
         {(Object.keys(DOMAIN_CONFIG) as DomainType[]).map((domain) => (
           <button
             key={domain}
-            onClick={() => setActiveDomain(domain)}
+            onClick={() => selectDomain(domain)}
             disabled={orders.length > 0}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
               activeDomain === domain 
@@ -247,7 +212,7 @@ export const CreateOrderStage = () => {
               <h2 className="text-lg font-semibold text-text-main">Bulk Generate Dataset</h2>
             </div>
             <p className="text-xs text-text-muted mb-4">
-              Don't want to type? Simulate rapid traffic by injecting random records instantly.
+              Don&apos;t want to type? Simulate rapid traffic by injecting random records instantly.
             </p>
             <div className="grid grid-cols-4 gap-2">
               {[5, 10, 20, 50].map(num => (

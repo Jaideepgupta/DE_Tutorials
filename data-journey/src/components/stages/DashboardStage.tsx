@@ -242,7 +242,7 @@ export const DashboardStage = () => {
             
             <h2 className="text-lg font-semibold text-purple-500 mb-6 relative z-10">Reverse Data Lineage</h2>
             <p className="text-sm text-text-muted mb-8 relative z-10">
-              Proving where the number "₹{totalRevenue}" came from.
+              Proving where the number &ldquo;₹{totalRevenue}&rdquo; came from.
             </p>
 
             <div className="relative z-10 ml-4 border-l-2 border-panel-border pb-4">

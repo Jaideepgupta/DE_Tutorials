@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useOrder } from "../context/OrderContext";
 import { Stage } from "../types";
 import { CheckCircle2, Circle, Zap } from "lucide-react";
 import { motion } from "framer-motion";
 
-const STAGES: { id: Stage; label: string; color: string }[] = [
+/** isConcept: explains why the pipeline exists; the order doesn't pass through it. */
+const STAGES: { id: Stage; label: string; color: string; isConcept?: boolean }[] = [
   { id: "CREATE", label: "Create", color: "purple" },
   { id: "OLTP", label: "OLTP", color: "pink" },
-  { id: "OLAP", label: "OLAP", color: "orange" },
+  { id: "OLAP", label: "Why OLAP", color: "orange", isConcept: true },
   { id: "LAKE", label: "Lake", color: "teal" },
   { id: "BRONZE", label: "Bronze", color: "blue" },
   { id: "SILVER", label: "Silver", color: "fuchsia" },
@@ -30,25 +31,15 @@ const ELI5_COLORS: Record<string, { bg: string, text: string, border: string, li
 
 export const PipelineMap = () => {
   const { currentStage, setCurrentStage, orders, isEli5Mode } = useOrder();
-  const [pulse, setPulse] = useState(false);
-  
   const currentIndex = STAGES.findIndex((s) => s.id === currentStage);
 
-  // Trigger a visual pulse across the map when data is inserted
-  useEffect(() => {
-    if (orders.length > 0) {
-      setPulse(true);
-      const timer = setTimeout(() => setPulse(false), 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [orders.length]);
-
   return (
-    <div id="pipeline-map" className="w-full bg-sub-bg border-b border-panel-border p-4 relative overflow-hidden transition-colors duration-700">
+    <div id="pipeline-map" className="w-full bg-sub-bg border-b border-panel-border px-2 py-4 sm:px-4 relative overflow-hidden transition-colors duration-700">
       
-      {/* Background data packet pulse effect */}
-      {pulse && (
+      {/* Background pulse: the key restarts it each time data is inserted */}
+      {orders.length > 0 && (
         <motion.div 
+          key={orders.length}
           initial={{ x: "-100%", opacity: 0.8 }}
           animate={{ x: "200%", opacity: 0 }}
           transition={{ duration: 1.5, ease: "easeOut" }}
@@ -81,7 +72,7 @@ export const PipelineMap = () => {
                 )}
 
                 <div 
-                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 relative z-20 ${isActive ? 'scale-125 shadow-xl' : 'scale-100'} ${
+                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 relative z-20 ${isActive ? 'scale-125 shadow-xl' : 'scale-100'} ${stage.isConcept ? 'outline-1 outline-dashed outline-offset-4 outline-text-muted' : ''} ${
                     isEli5Mode
                       ? `${ELI5_COLORS[stage.color].bg} ${ELI5_COLORS[stage.color].text} border ${ELI5_COLORS[stage.color].border} ${isActive ? 'border-2 ring-4 ring-white/50' : ''}` 
                       : isActive 
@@ -95,7 +86,7 @@ export const PipelineMap = () => {
                 </div>
                 
                 <span 
-                  className={`text-xs mt-3 transition-colors ${isActive ? 'font-black scale-110' : 'font-medium scale-100'} ${
+                  className={`text-[10px] sm:text-xs whitespace-nowrap mt-3 transition-colors ${isActive ? 'font-black scale-110' : 'font-medium scale-100'} ${
                     isEli5Mode 
                       ? ELI5_COLORS[stage.color].text 
                       : isActive ? "text-blue-500" : isPast ? "text-emerald-500" : "text-text-muted"
@@ -106,7 +97,7 @@ export const PipelineMap = () => {
               </div>
 
               {idx < STAGES.length - 1 && (
-                <div className={`h-1 flex-1 mx-2 relative overflow-hidden rounded-full ${
+                <div className={`h-1 flex-1 mx-0.5 sm:mx-2 relative overflow-hidden rounded-full ${
                   isEli5Mode ? ELI5_COLORS[stage.color].bg : 'bg-panel-border'
                 }`}>
                   <motion.div 
@@ -121,14 +112,15 @@ export const PipelineMap = () => {
                   />
                   
                   {/* Data Packet moving across active line */}
-                  {isActive && pulse && (
+                  {isActive && stage.id === "CREATE" && orders.length > 0 && (
                     <motion.div 
+                      key={orders.length}
                       className={`absolute top-0 h-full w-12 bg-gradient-to-r from-transparent ${
                         isEli5Mode ? `via-${stage.color}-500` : 'via-blue-400'
                       } to-transparent`}
                       initial={{ left: "-100%" }}
                       animate={{ left: "100%" }}
-                      transition={{ duration: 1, repeat: Infinity }}
+                      transition={{ duration: 1 }}
                     />
                   )}
                 </div>

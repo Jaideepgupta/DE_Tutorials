@@ -2,7 +2,30 @@ import React from "react";
 import { Building2, ShoppingCart, Stethoscope, Factory } from "lucide-react";
 import { DomainType } from "../types";
 
-export const DOMAIN_CONFIG: Record<DomainType, any> = {
+export interface DomainConfig {
+  icon: React.ReactNode;
+  label: string;
+  fields: { customer: string; type: string; product: string; price: string };
+  mockNames: string[];
+  mockTypes: string[];
+  mockProducts: string[];
+  eli5Title: string;
+  eli5Desc: string;
+  eli5TableTitle: string;
+  eli5TableDesc: string;
+  tables: {
+    bronzeSource: string;
+    dashboardSales: string;
+    dashboardTop: string;
+    lakeFolder: string;
+    oltpCustomers: string;
+    oltpOrders: string;
+    oltpPayments: string;
+    oltpProducts: string;
+  };
+}
+
+export const DOMAIN_CONFIG: Record<DomainType, DomainConfig> = {
   ECOMMERCE: {
     icon: <ShoppingCart size={16} />,
     label: "E-Commerce",
