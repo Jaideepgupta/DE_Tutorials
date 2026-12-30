@@ -1,84 +1,105 @@
 import { describe, expect, it } from "vitest";
-import type { Order } from "../types";
-import { applySilver, getPublishedRows, hasValidPrice, reconcile, SILVER_MACHINES } from "./pipeline";
+import type { OrderDraft } from "../types";
+import { emptyJourney, journeyReducer, type Journey, type JourneyAction } from "./journey";
+import { getBronzeRows, MACHINES, reconcile, revenueBy, runQualityTests, standardizeDate, standardizeName, sumBy } from "./pipeline";
 
-const makeOrder = (id: string, price: number, rawPrice: number | string | null = price): Order => ({
-  id,
-  customer: "Rahul",
-  type: "Toys",
-  product: "Toy Car",
-  price,
-  date: "2026-12-30T06:00:00.000Z",
-  stage: "CREATE",
-  rawVersion: { id, customer: "RAHUL", type: "Toys", product: "Toy Car", price: rawPrice, date: "30-12-2026" },
-  cleanVersion: null,
-  quarantineReason: null,
-  issuesFixed: [],
+const CITIES = ["Delhi", "Pune"];
+const draft = (customer: string, price: number, exportedPrice: number | null = price, eventTime = "2026-12-20T10:00:00.000Z"): OrderDraft => ({
+  customer, type: "Website", product: "Doll", price, eventTime,
+  exported: { customer: customer.toUpperCase(), price: exportedPrice, date: "20-12-2026" },
+});
+const play = (state: Journey, ...actions: JourneyAction[]) => actions.reduce(journeyReducer, state);
+const add = (...drafts: OrderDraft[]): JourneyAction => ({ type: "ADD_ORDERS", drafts, cities: CITIES });
+const run = (dropsConnection = false): JourneyAction => ({ type: "RUN_PIPELINE", dropsConnection });
+const start = () => emptyJourney("ECOMMERCE");
+const check = (s: Journey) => reconcile(s.orders, s.silver, s.gold);
+const revenue = (s: Journey) => sumBy(s.gold!.facts, (f) => f.amount);
+
+describe("ingest", () => {
+  it("leaves duplicates in Bronze when a dropped load is retried, and Silver removes them", () => {
+    const s = play(start(), add(draft("Jai", 100), draft("Amit", 200), draft("Sara", 300)), run(true));
+    expect(getBronzeRows(s.loads)).toHaveLength(5);
+    expect(new Set(getBronzeRows(s.loads)).size).toBe(5);
+    expect(s.loads.map((l) => l.status)).toEqual(["PARTIAL", "COMPLETE"]);
+    expect(s.silver!.duplicatesRemoved).toBe(2);
+    expect(revenue(s)).toBe(600);
+  });
+
+  it("reads only new rows incrementally, and everything again in full mode", () => {
+    const loaded = play(start(), add(draft("Jai", 100)), { type: "INGEST", mode: "INCREMENTAL", dropsConnection: false }, add(draft("Amit", 200)));
+    const next = (mode: "FULL" | "INCREMENTAL") =>
+      play(loaded, { type: "INGEST", mode, dropsConnection: false }).loads.at(-1)!.rows.length;
+    expect(next("INCREMENTAL")).toBe(1);
+    expect(next("FULL")).toBe(2);
+  });
 });
 
-const clean = (orders: Order[]) => orders.map((o) => applySilver(o, SILVER_MACHINES));
-
-describe("applySilver", () => {
-  it("standardises the name and date and keeps the price", () => {
-    expect(applySilver(makeOrder("A", 700), SILVER_MACHINES).cleanVersion).toMatchObject({
-      customer: "Rahul",
-      price: 700,
-      date: "30/12/2026",
-    });
+describe("clean", () => {
+  it("standardises names and dates", () => {
+    expect(standardizeName("JOHN doe")).toBe("John Doe");
+    expect(standardizeDate("05-12-2026")).toBe("2026-12-05");
   });
 
   it("quarantines a NULL price instead of filling it", () => {
-    const result = applySilver(makeOrder("A", 7267, null), SILVER_MACHINES);
-    expect(result.cleanVersion).toBeNull();
-    expect(result.quarantineReason).toBe("Price is NULL");
+    const s = play(start(), add(draft("Jai", 100), draft("Amit", 7267, null)), run());
+    expect(s.silver!.quarantined.map((q) => q.reason)).toEqual(["Price is NULL"]);
+    expect(check(s)).toMatchObject({
+      source: { rows: 2, total: 7367 }, published: { rows: 1, total: 100 },
+      quarantined: { rows: 1, total: 7267 }, difference: { rows: 0, total: 0 }, status: "RECONCILED",
+    });
   });
 
-  it("publishes nothing until every machine has run, and undoing one unpublishes", () => {
-    const done = applySilver(makeOrder("A", 700), SILVER_MACHINES);
-    const undone = applySilver(done, ["DEDUPE", "FORMAT"]);
-    expect(undone.cleanVersion).toBeNull();
-    expect(undone.quarantineReason).toBeNull();
-  });
-});
-
-describe("hasValidPrice", () => {
-  it.each([
-    [0, true],
-    ["500", true],
-    [null, false],
-    ["", false],
-    ["abc", false],
-  ])("%j -> %s", (price, expected) => {
-    expect(hasValidPrice(makeOrder("A", 1, price).rawVersion!)).toBe(expected);
+  it("publishes Silver only after every machine has run", () => {
+    const landed = play(start(), add(draft("Jai", 100)), { type: "INGEST", mode: "FULL", dropsConnection: true });
+    const some = play(landed, { type: "RUN_MACHINE", machine: "DEDUPE" });
+    expect(some.silver).toBeNull();
+    const all = MACHINES.reduce((s, machine) => journeyReducer(s, { type: "RUN_MACHINE", machine }), landed);
+    expect(all.silver!.rows).toHaveLength(1);
   });
 });
 
-describe("reconcile", () => {
-  it("accounts for every source row as published or quarantined", () => {
-    const result = reconcile(clean([makeOrder("A", 1000), makeOrder("B", 7267, null), makeOrder("C", 250)]));
-    expect(result.source).toEqual({ rows: 3, total: 8517 });
-    expect(result.published).toEqual({ rows: 2, total: 1250 });
-    expect(result.quarantined).toEqual({ rows: 1, total: 7267 });
-    expect(result.status).toBe("RECONCILED");
+describe("change", () => {
+  it("applies a return once, as an update rather than a second row", () => {
+    const before = play(start(), add(draft("Jai", 500), draft("Amit", 200)), run());
+    const returned = play(before, { type: "RETURN_ORDER", orderId: before.orders[0].id });
+    expect(check(returned)).toMatchObject({ status: "PENDING", pending: { rows: 0, total: -500 } });
+    const after = play(returned, run());
+    expect(after.gold!.facts).toHaveLength(2);
+    expect(revenue(after)).toBe(200);
+    expect(check(after).status).toBe("RECONCILED");
   });
 
-  it("reports rows added after Silver ran as pending", () => {
-    const result = reconcile([...clean([makeOrder("A", 1000)]), makeOrder("B", 300)]);
-    expect(result.pending).toEqual({ rows: 1, total: 300 });
-    expect(result.status).toBe("PENDING");
+  it("keeps old orders in the old city after a customer moves (SCD Type 2)", () => {
+    const s = play(
+      start(),
+      add(draft("Jai", 500)),
+      { type: "MOVE_CUSTOMER", customerId: "C-101", city: "Goa", movedAt: "2026-12-25T00:00:00.000Z" },
+      add(draft("Jai", 300, 300, "2026-12-26T00:00:00.000Z"), draft("Jai", 50, 50, "2026-12-21T00:00:00.000Z")),
+      run()
+    );
+    expect(revenueBy(s.gold!, "city")).toEqual([{ name: "Delhi", total: 550 }, { name: "Goa", total: 300 }]);
+    expect(s.gold!.dimCustomer.map((d) => d.isCurrent)).toEqual([false, true]);
+  });
+});
+
+describe("whole pipeline", () => {
+  it("is idempotent: running again changes nothing", () => {
+    const once = play(start(), add(draft("Jai", 500), draft("Amit", 200, null)), run(true));
+    const twice = play(once, run(true), run());
+    expect(twice.gold).toEqual(once.gold);
+    expect(twice.loads).toEqual(once.loads);
   });
 
-  it("catches rows that never existed in the source (the old mock-row bug)", () => {
-    const orders = clean([makeOrder("A", 1000)]);
-    const mockRow = { ...getPublishedRows(orders)[0], id: "M-1", price: 500 };
-    const result = reconcile(orders, [...getPublishedRows(orders), mockRow]);
-    expect(result.difference).toEqual({ rows: -1, total: -500 });
-    expect(result.status).toBe("MISMATCH");
+  it("passes its quality tests and flags facts that never existed in the source", () => {
+    const s = play(start(), add(draft("Jai", 500)), run());
+    expect(runQualityTests(s.silver!, s.gold!).every((t) => t.passed)).toBe(true);
+    const gold = { ...s.gold!, facts: [...s.gold!.facts, { ...s.gold!.facts[0], orderId: "M-1" }] };
+    expect(reconcile(s.orders, s.silver, gold).status).toBe("MISMATCH");
+    expect(runQualityTests({ ...s.silver!, rows: [...s.silver!.rows, ...s.silver!.rows] }, gold)[0].passed).toBe(false);
   });
 
-  it("catches a price invented for a NULL (the old fill-with-500 bug)", () => {
-    const [order] = clean([makeOrder("A", 7267)]);
-    const filled = { ...order, cleanVersion: { ...order.cleanVersion!, price: 500 } };
-    expect(reconcile([filled]).status).toBe("MISMATCH");
+  it("gives every order a unique id", () => {
+    const s = play(start(), add(...Array.from({ length: 200 }, () => draft("Jai", 1))));
+    expect(new Set(s.orders.map((o) => o.id)).size).toBe(200);
   });
 });
