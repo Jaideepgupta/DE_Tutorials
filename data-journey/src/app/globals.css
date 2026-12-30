@@ -1,65 +1,54 @@
-@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
-
 @import "tailwindcss";
 
-/* The app is dark unless ELI5 mode is on, whatever the OS theme is. */
-@custom-variant dark (&:where(:not(.eli5-theme, .eli5-theme *)));
-
+/* Colour carries meaning: coral is always the CRM, teal is always the ERP. */
 @theme {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --font-display: "Baloo 2 Variable", "Baloo 2", system-ui, sans-serif;
+  --font-body: "Nunito Variable", "Nunito", system-ui, sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  
-  /* Theme System variables mapped to Tailwind */
-  --color-panel-bg: var(--theme-panel-bg);
-  --color-panel-border: var(--theme-panel-border);
-  --color-page-bg: var(--theme-page-bg);
-  --color-text-main: var(--theme-text-main);
-  --color-text-muted: var(--theme-text-muted);
-  --color-sub-bg: var(--theme-sub-bg);
-}
-
-:root {
-  --background: #020617; /* Default slate-950 for Engineer mode */
-  --foreground: #f8fafc;
-  
-  /* Engineer Mode (Dark/Hacker Theme) */
-  --theme-panel-bg: #1e293b; /* slate-800 */
-  --theme-panel-border: #334155; /* slate-700 */
-  --theme-page-bg: #020617; /* slate-950 */
-  --theme-text-main: #ffffff; 
-  --theme-text-muted: #94a3b8; /* slate-400 */
-  --theme-sub-bg: #0f172a; /* slate-900 */
-}
-
-/* Aesthetic Kawaii ELI5 Theme (Pastel Cream, Pink, Blue, Purple) */
-.eli5-theme {
-  font-family: 'Fredoka', 'Quicksand', sans-serif;
-  --theme-panel-bg: #ffffff; 
-  --theme-panel-border: #f8b4b4; /* Soft pinkish border as default fallback */
-  --theme-page-bg: #fffbf4; /* Soft cream background */
-  --theme-text-main: #564c70; /* Deep muted purple */
-  --theme-text-muted: #948aa8; /* Lighter muted purple */
-  --theme-sub-bg: #fff2f2; /* Soft pink fallback */
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-ink: #1c2452;
+  --color-soft: #56608f;
+  --color-sky: #d9edff;
+  --color-grass: #8ed081;
+  --color-line: #bcd6f0;
+  --color-crm: #d9412c;
+  --color-crm-pale: #ffe3de;
+  --color-erp: #08796f;
+  --color-erp-pale: #d2f3ee;
+  --color-bronze: #c4783c;
+  --color-silver: #a3b4cb;
+  --color-gold: #ffc42e;
+  --color-play: #2f50e6;
+  --color-play-deep: #1d36ad;
 }
 
 body {
-  background: var(--theme-page-bg);
-  color: var(--theme-text-main);
-  font-family: Arial, Helvetica, sans-serif;
-  transition: background-color 0.5s ease, color 0.5s ease;
+  background: var(--color-sky);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 4px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+  }
 }
