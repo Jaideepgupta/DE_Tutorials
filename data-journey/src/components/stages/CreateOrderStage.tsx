@@ -7,6 +7,13 @@ import { Order, OrderRaw, DomainType } from "../../types";
 import { Terminal, Database, Zap, RefreshCw, RotateCcw, Building2, ShoppingCart, Stethoscope, Factory, UserCircle } from "lucide-react";
 import { DOMAIN_CONFIG } from "../../config/domainConfig";
 
+/** Spreads bulk orders over the last week so the Dashboard timeline has real history. */
+const randomRecentDate = (): Date => {
+  const date = new Date();
+  date.setDate(date.getDate() - Math.floor(Math.random() * 7));
+  return date;
+};
+
 export const CreateOrderStage = () => {
   const { addOrder, setOrders, orders, isEli5Mode, resetOrders, activeDomain, setActiveDomain } = useOrder();
   const config = DOMAIN_CONFIG[activeDomain];
@@ -36,7 +43,7 @@ export const CreateOrderStage = () => {
     setProduct(DOMAIN_CONFIG[activeDomain].mockProducts[0]);
   }, [activeDomain]);
 
-  const generateSingleOrder = (cust: string, typ: string, prod: string, pr: number): Order => {
+  const generateSingleOrder = (cust: string, typ: string, prod: string, pr: number, createdAt: Date, canLosePrice: boolean): Order => {
     const prefix = activeDomain === "HOSPITAL" ? "PAT-" : activeDomain === "REAL_ESTATE" ? "PROP-" : activeDomain === "MANUFACTURING" ? "DEF-" : "ORD-";
     const newId = `${prefix}${Math.floor(1000 + Math.random() * 9000)}`;
     
@@ -45,8 +52,8 @@ export const CreateOrderStage = () => {
       customer: Math.random() > 0.5 ? cust.toUpperCase() : cust.toLowerCase(),
       type: typ,
       product: prod,
-      price: Math.random() > 0.8 ? null : pr,
-      date: new Date().toLocaleDateString("en-GB").replace(/\//g, "-"),
+      price: canLosePrice && Math.random() > 0.8 ? null : pr,
+      date: createdAt.toLocaleDateString("en-GB").replace(/\//g, "-"),
     };
 
     return {
@@ -55,17 +62,18 @@ export const CreateOrderStage = () => {
       type: typ,
       product: prod,
       price: pr,
-      date: new Date().toISOString(),
+      date: createdAt.toISOString(),
       stage: "CREATE",
       rawVersion,
       cleanVersion: null,
+      quarantineReason: null,
       issuesFixed: [],
     };
   };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
-    const newOrder = generateSingleOrder(customer, type, product, Number(price));
+    const newOrder = generateSingleOrder(customer, type, product, Number(price), new Date(), orders.length > 0);
     addOrder(newOrder);
     
     addLog(`HTTP POST /api/data received payload from Client`);
@@ -81,7 +89,9 @@ export const CreateOrderStage = () => {
       const rType = config.mockTypes[Math.floor(Math.random() * config.mockTypes.length)];
       const rProd = config.mockProducts[Math.floor(Math.random() * config.mockProducts.length)];
       const rPrice = Math.floor(Math.random() * 9000) + 100;
-      newOrders.push(generateSingleOrder(rName, rType, rProd, rPrice));
+      // The first order is the Golden Thread, so it must be able to reach the Dashboard.
+      const isGoldenThread = orders.length === 0 && i === 0;
+      newOrders.push(generateSingleOrder(rName, rType, rProd, rPrice, randomRecentDate(), !isGoldenThread));
     }
     
     setOrders(prev => [...prev, ...newOrders]);

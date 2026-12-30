@@ -32,6 +32,7 @@ shows up dirty in **Bronze**, gets cleaned in **Silver**, counted in **Gold**, a
 - **4 industry domains:** E-Commerce, Hospital, Real Estate and Manufacturing, each with its own entities, tables and examples
 - **Engineer Mode / ELI5 Mode** toggle: explanations for technical users or complete beginners
 - **Guided tour** (driver.js), an animated pipeline map (React Flow, Framer Motion) and live charts on the dashboard stage (Recharts)
+- **Source-to-Gold reconciliation:** the dashboard proves its total. Every source row is either published or quarantined (a missing price is never guessed), and the difference must be zero
 - **Static, no backend:** deployed on Vercel
 
 ## Run locally
@@ -40,6 +41,7 @@ shows up dirty in **Bronze**, gets cleaned in **Silver**, counted in **Gold**, a
 cd data-journey
 npm install
 npm run dev     # http://localhost:3000
+npm test        # cleaning and reconciliation rules
 ```
 
 ## How it was built

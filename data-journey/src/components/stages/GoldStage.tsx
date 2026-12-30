@@ -2,32 +2,24 @@
 
 import React, { useState } from "react";
 import { StageHeader } from "../StageHeader";
+import { NoCleanData } from "../NoCleanData";
 import { useOrder } from "../../context/OrderContext";
 import { Filter, Sigma, ArrowRightCircle } from "lucide-react";
+import { getPublishedRows } from "../../lib/pipeline";
 import { DOMAIN_CONFIG } from "../../config/domainConfig";
 
 export const GoldStage = () => {
   const { orders, activeDomain, isEli5Mode } = useOrder();
   const config = DOMAIN_CONFIG[activeDomain];
   
-  // To make the Gold layer interesting, we should aggregate multiple rows.
-  // If the user only made 1 order, we can inject a few mock clean rows for the visual.
-  const baseOrders = orders.filter(o => o.cleanVersion !== null).map(o => o.cleanVersion!);
-  
-  const mockOrders = [
-    { id: "M-1", customer: config.mockNames[1], product: config.mockProducts[1], price: 500, date: new Date().toLocaleDateString() },
-    { id: "M-2", customer: config.mockNames[2], product: config.mockProducts[2], price: 300, date: new Date().toLocaleDateString() },
-    { id: "M-3", customer: config.mockNames[3], product: config.mockProducts[1], price: 500, date: new Date().toLocaleDateString() },
-  ];
-
-  const allCleanData = baseOrders.length > 0 ? [...baseOrders, ...mockOrders] : mockOrders;
+  const cleanRows = getPublishedRows(orders);
 
   const [activeMetric, setActiveMetric] = useState<"NONE" | "REVENUE" | "TOP_PRODUCT">("NONE");
 
   // Aggregation Logic
-  const totalRevenue = allCleanData.reduce((sum, row) => sum + Number(row.price), 0);
+  const totalRevenue = cleanRows.reduce((sum, row) => sum + Number(row.price), 0);
   
-  const productCounts = allCleanData.reduce((acc, row) => {
+  const productCounts = cleanRows.reduce((acc, row) => {
     acc[row.product] = (acc[row.product] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
@@ -43,6 +35,7 @@ export const GoldStage = () => {
           : "The business doesn't want to read thousands of rows. They want answers. How do we turn data into insight?"}
       />
 
+      {cleanRows.length === 0 ? <NoCleanData /> : (
       <div className="grid md:grid-cols-12 gap-8">
         
         {/* Metric Selectors */}
@@ -111,7 +104,7 @@ export const GoldStage = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-panel-border">
-                  {allCleanData.map((row) => (
+                  {cleanRows.map((row) => (
                     <tr key={row.id} className="hover:bg-panel-bg">
                       <td className="px-4 py-3 font-mono text-text-muted">{row.id}</td>
                       <td className="px-4 py-3">{row.customer}</td>
@@ -139,7 +132,7 @@ export const GoldStage = () => {
                   ₹{totalRevenue}
                 </div>
                 <div className="text-sm text-text-muted mt-4 bg-sub-bg px-4 py-2 rounded-full border border-panel-border">
-                  Rolled up {allCleanData.length} individual rows.
+                  Rolled up {cleanRows.length} individual rows.
                 </div>
               </div>
             )}
@@ -151,7 +144,7 @@ export const GoldStage = () => {
                   {topProduct}
                 </div>
                 <div className="text-sm text-text-muted mt-4 bg-sub-bg px-4 py-2 rounded-full border border-panel-border">
-                  Calculated from {allCleanData.length} individual rows.
+                  Calculated from {cleanRows.length} individual rows.
                 </div>
               </div>
             )}
@@ -160,6 +153,7 @@ export const GoldStage = () => {
 
         </div>
       </div>
+      )}
     </div>
   );
 };
